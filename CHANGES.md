@@ -1,5 +1,6 @@
 # Changes
 
+- 2026-12-12: New workflow `prolfquabenchmark` and corpus `prolfquabenchmark`: one `apb-export` call per dataset writes prolfquapp's AnnData as APB2's Parquet result (`prolfqua.parquet`), with the target, FASTA and sample annotation (the module's SDRF) that `workflow_tables/workflow_prolfquabenchmark.csv` names for the dataset. The corpus holds the 8 prolfquabenchmark datasets already in the fixture store
 - 2026-12-12: The catalog viewer's Coverage description no longer says only the apb and abundance sets appear: from apb-catalog 0.1.9 every set states a requirement for each key location, so Coverage reports on every set
 - 2026-12-12: The catalog viewer's address follows the view: the fragment names the tab, set, level and slot shown (`#tab=meanings&set=alphapepttools`), so **Share view**, a reload or a copied address reopens it, as in the corpus viewer
 - 2026-12-12: `studio-host publish` publishes the catalog and rules viewers and copies them to `catalog/` and `rules/` of the Docker host's folder: bundle folders replaced, assets only added to, files made readable for the file server. The fgcz-r-035 staging scripts `staging_35.fish` and `staging_35_viewer.fish` are gone; the public site runs on the Docker host

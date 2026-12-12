@@ -46,14 +46,20 @@ def export_step(
     context: WorkflowContext,
     target: str,
     fasta: Path | None = None,
+    annotation: Path | None = None,
+    extension: str | None = None,
 ) -> StepSpec:
-    """Convert the vendor files, FASTA-check them if given, write ``target``'s file."""
+    """Convert the vendor files, FASTA-check and annotate them if given, write ``target``'s file.
+
+    The file has the extension the target's tool opens, unless ``extension`` names another one
+    the target writes.
+    """
     dataset = context.dataset
     source = resolve_file(context.data_root, dataset.input_file)
     secondary_inputs = resolve_secondary_inputs(context.data_root, dataset.input_file)
     vendor_source = source.parent if secondary_inputs else source
     parameters = optional_parameter_inputs(context.data_root, dataset)
-    output = context.output_dir / f"{target}{EXTENSIONS[target]}"
+    output = context.output_dir / f"{target}{extension or EXTENSIONS[target]}"
     return StepSpec(
         name=f"export-{target}",
         command=[
@@ -65,12 +71,14 @@ def export_step(
             "--software",
             parameter_software(dataset.software_name),
             *(["--fasta", str(fasta)] if fasta is not None else []),
+            *(["--annotation", str(annotation)] if annotation is not None else []),
         ],
         inputs=[
             Artifact(role="vendor_table", path=source),
             *[Artifact(role="vendor_secondary", path=secondary) for secondary in secondary_inputs],
             *[Artifact(role="vendor_parameter_file", path=path) for path in parameters],
             *([Artifact(role="fasta", path=fasta)] if fasta is not None else []),
+            *([Artifact(role="annotation", path=annotation)] if annotation is not None else []),
         ],
         outputs=[
             Artifact(role="export", path=output),

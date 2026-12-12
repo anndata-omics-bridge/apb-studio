@@ -70,6 +70,10 @@ from apb_studio.workflows.workflow_convert_peptidoform_ion import (
 from apb_studio.workflows.workflow_export_msmu import steps as export_msmu_steps
 from apb_studio.workflows.workflow_export_proteopy import steps as proteopy_steps
 from apb_studio.workflows.workflow_export_qpx_pmultiqc import steps as qpx_pmultiqc_steps
+from apb_studio.workflows.workflow_prolfquabenchmark import (
+    WORKFLOW_COLUMNS as PROLFQUABENCHMARK_COLUMNS,
+)
+from apb_studio.workflows.workflow_prolfquabenchmark import steps as prolfquabenchmark_steps
 from apb_studio.workflows.workflow_proteobench import WORKFLOW_COLUMNS as PROTEOBENCH_COLUMNS
 from apb_studio.workflows.workflow_proteobench import steps as proteobench_steps
 from apb_studio.workflows.workflow_proteobench_entrapment import (
@@ -762,6 +766,7 @@ def test_discovery_and_named_selection(tmp_path: Path) -> None:
         "export_proteopy",
         "export_qfeatures",
         "export_qpx_pmultiqc",
+        "prolfquabenchmark",
         "proteobench",
         "proteobench_entrapment",
         "proteobench_plasma",
@@ -2051,6 +2056,63 @@ def test_export_workflows_call_apb_export_from_its_own_environment(
     assert step.command[3] == str(output)
     sidecar = Artifact(role="representation", path=output.with_name(f"{output.name}.apb.json"))
     assert step.outputs == [Artifact(role="export", path=output), sidecar]
+
+
+def test_prolfquabenchmark_exports_the_target_fasta_and_annotation_its_row_names(
+    tmp_path: Path,
+) -> None:
+    """One apb-export call per dataset, written as APB2's Parquet result with its sidecar."""
+    table = tmp_path / "workflow_prolfquabenchmark.csv"
+    table.write_text(
+        "dataset,target,fasta,annotation\n"
+        "Repo/vendor,prolfqua-protein,fasta/hye.fasta,sdrf/dia_aif.sdrf.tsv\n",
+        encoding="utf-8",
+    )
+    context = WorkflowContext(
+        corpus=tmp_path / "corpus.csv",
+        data_root=tmp_path,
+        dataset=dataset(),
+        workflow_table=table,
+        output_dir=tmp_path / "outputs",
+        report=tmp_path / "report.json",
+        tools={"apb-export": tmp_path / "apb-export"},
+    )
+
+    (step,) = prolfquabenchmark_steps(context)
+
+    assert workflow_tools("prolfquabenchmark") == ("apb-export",)
+    output = context.output_dir / "prolfqua-protein.parquet"
+    assert step.command[:4] == [
+        str(tmp_path / "apb-export"),
+        "prolfqua-protein",
+        str(resolve_file(tmp_path, "vendor.txt")),
+        str(output),
+    ]
+    fasta = resolve_file(tmp_path, "fasta/hye.fasta")
+    annotation = resolve_file(tmp_path, "sdrf/dia_aif.sdrf.tsv")
+    assert step.command[step.command.index("--fasta") + 1] == str(fasta)
+    assert step.command[step.command.index("--annotation") + 1] == str(annotation)
+    assert Artifact(role="fasta", path=fasta) in step.inputs
+    assert Artifact(role="annotation", path=annotation) in step.inputs
+    sidecar = Artifact(role="representation", path=output.with_name(f"{output.name}.apb.json"))
+    assert step.outputs == [Artifact(role="export", path=output), sidecar]
+
+    elsewhere = context.model_copy(
+        update={"dataset": dataset().model_copy(update={"dataset": "Repo/other"})}
+    )
+    with pytest.raises(ValueError, match="No workflow row"):
+        prolfquabenchmark_steps(elsewhere)
+
+
+def test_prolfquabenchmark_table_covers_the_prolfquabenchmark_corpus() -> None:
+    table = REPOSITORY / "workflow_tables" / "workflow_prolfquabenchmark.csv"
+    rows = committed_corpus("prolfquabenchmark")
+
+    assert rows
+    for row in rows:
+        workflow = join_workflow(row.model_dump(), table, on=("dataset",))
+        assert tuple(workflow) == PROLFQUABENCHMARK_COLUMNS
+        assert all(workflow.values())
 
 
 def test_proteopy_export_writes_one_folder_of_the_levels_present(tmp_path: Path) -> None:

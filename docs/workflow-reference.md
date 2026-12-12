@@ -24,6 +24,7 @@ The staging script runs the following combinations. Its pMultiQC run uses the re
 | routine | problems | convert | hdf5 | `.h5mu` |
 | exports | routine, problems | export_msmu, export_alphapepttools | hdf5 | `.h5mu` |
 | exports | routine, problems | export_prolfqua, export_proteopy | hdf5 | `.h5ad`; `.h5ads` folder (export_proteopy) |
+| exports | prolfquabenchmark | prolfquabenchmark | parquet | `.parquet` |
 | conversion | directlfq | convert_no_param | hdf5 | `.h5mu` |
 | conversion | proteobench | convert_peptidoform_ion | hdf5 | `.h5ad` |
 | scoring | proteobench | proteobench_pmultiqc | hdf5 | `.h5ad` |
@@ -37,7 +38,7 @@ Run `uv run corpus workflows` for the full list of packaged workflows. It includ
 
 The `problems` corpus collects submissions with known failures or questionable conversions. See the [dataset notes](https://github.com/anndata-omics-bridge/apb-studio/blob/main/corpuses/problems.md).
 
-APB Parquet outputs are directories. Export workflows choose H5AD or H5MU to suit the target tool. `export_msmu` uses the module FASTA from the ProteoBench resource table so the export includes its contaminant flags. For a module absent from the table, the export carries the vendor's flags.
+APB Parquet outputs are directories. Export workflows choose H5AD or H5MU to suit the target tool. `export_msmu` uses the module FASTA from the ProteoBench resource table so the export includes its contaminant flags. For a module absent from the table, the export carries the vendor's flags. `prolfquabenchmark` writes `.parquet` whatever the selector, with the apb-export target, FASTA and sample annotation that `workflow_prolfquabenchmark.csv` names per dataset.
 
 ## ProteoBench references and scoring
 
