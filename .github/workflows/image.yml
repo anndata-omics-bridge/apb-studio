@@ -1,0 +1,142 @@
+name: image
+run-name: image ${{ inputs.tag }}
+
+# Builds the Studio image for the Docker host from the main commits of Studio and its siblings
+# and pushes it to the private package ghcr.io/anndata-omics-bridge/apb-studio. `studio-host
+# deploy` dispatches it with the image tag, finds the run by its name and pulls the image on
+# the host. The package must stay private: the image holds the private apb-aggregate.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag, the UTC build time as YYYYMMDD-HHMMSS
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: '[[ "$TAG" =~ ^[0-9]{8}-[0-9]{6}$ ]]'
+
+      # The Dockerfile takes the anndata_bridge workspace as context: each repository in its
+      # workspace folder, at its current main.
+      - name: Checkout APB Studio
+        uses: actions/checkout@v7
+        with:
+          path: apb_studio
+          persist-credentials: false
+
+      - name: Checkout APB2
+        uses: actions/checkout@v7
+        with:
+          repository: anndata-omics-bridge/apb2
+          path: apb2
+          persist-credentials: false
+
+      - name: Checkout apb-export
+        uses: actions/checkout@v7
+        with:
+          repository: anndata-omics-bridge/apb-export
+          path: apb-export
+          persist-credentials: false
+
+      - name: Checkout apb-catalog
+        uses: actions/checkout@v7
+        with:
+          repository: anndata-omics-bridge/apb-catalog
+          path: apb-catalog
+          persist-credentials: false
+
+      - name: Checkout apb-fasta
+        uses: actions/checkout@v7
+        with:
+          repository: anndata-omics-bridge/apb-fasta
+          path: apb-fasta
+          persist-credentials: false
+
+      - name: Checkout apb-pmultiqc
+        uses: actions/checkout@v7
+        with:
+          repository: anndata-omics-bridge/apb-pmultiqc
+          path: apb-pmultiqc
+          persist-credentials: false
+
+      - name: Checkout apb-proteobench
+        uses: actions/checkout@v7
+        with:
+          repository: anndata-omics-bridge/apb-proteobench
+          path: apb-proteobench
+          persist-credentials: false
+
+      - name: Checkout protein-fasta
+        uses: actions/checkout@v7
+        with:
+          repository: anndata-omics-bridge/protein-fasta
+          path: protein_fasta
+          persist-credentials: false
+
+      - name: Checkout prozor
+        uses: actions/checkout@v7
+        with:
+          repository: anndata-omics-bridge/prozor
+          path: prozor
+          persist-credentials: false
+
+      # Private: a fine-grained token with read access to this repository only.
+      - name: Checkout apb-aggregate
+        uses: actions/checkout@v7
+        with:
+          repository: anndata-omics-bridge/apb-aggregate
+          path: apb-aggregate
+          token: ${{ secrets.APB_AGGREGATE_TOKEN }}
+          persist-credentials: false
+
+      - name: Record each checkout's commit
+        id: revisions
+        run: |
+          {
+            echo "labels<<EOF"
+            for folder in apb_studio apb2 apb-export apb-catalog apb-fasta apb-pmultiqc \
+                apb-proteobench protein_fasta prozor apb-aggregate; do
+              echo "io.anndata-omics-bridge.revision.${folder}=$(git -C "$folder" rev-parse HEAD)"
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apb_studio/docker/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ghcr.io/anndata-omics-bridge/apb-studio:${{ inputs.tag }}
+            ghcr.io/anndata-omics-bridge/apb-studio:main
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            ${{ steps.revisions.outputs.labels }}
+          # The Actions cache holds 10 GB per repository; the image alone is 7.5 GB.
+          cache-from: type=registry,ref=ghcr.io/anndata-omics-bridge/apb-studio:buildcache
+          cache-to: type=registry,ref=ghcr.io/anndata-omics-bridge/apb-studio:buildcache,mode=max

@@ -1,10 +1,10 @@
 # APB Studio with every tool its workflows declare, for a linux/arm64 Docker host.
 #
-# Built by `studio-host deploy` with the anndata_bridge workspace as context, so the sibling
-# packages Studio and the tools name as path sources sit beside it as in the workspace.
-# Dockerfile.dockerignore admits only their packaging files and src/, plus Studio's corpus
-# files and workflow tables, which `studio-host deploy` places in the host folder.
-# apb-aggregate is private: the image is loaded onto the host over SSH, never pushed.
+# Built by the workflow .github/workflows/image.yml, which `studio-host deploy` runs, with the
+# anndata_bridge workspace as context, so the sibling packages Studio and the tools name as path
+# sources sit beside it as in the workspace. Dockerfile.dockerignore admits only their packaging
+# files and src/, plus Studio's corpus files and workflow tables, which `studio-host deploy`
+# places in the host folder. apb-aggregate is private: so is the package the image is pushed to.
 FROM ghcr.io/astral-sh/uv:0.12.17-python3.13-trixie-slim
 
 ENV UV_COMPILE_BYTECODE=1 \

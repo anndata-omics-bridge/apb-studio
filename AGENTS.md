@@ -41,7 +41,7 @@ Studio acquires fixtures, executes concrete Python workflows over `corpus.csv`, 
 | Start/restart corpus viewer | `uv run corpus view` |
 | Every other run: routine checks, exports, larger corpora, manuscript runs | [scripts/collected_other_options.fish](scripts/collected_other_options.fish) |
 | Copy viewer and runs for a file server | `uv run corpus publish SITE` |
-| Build the image, load it on the Docker host (`STUDIO_HOST`, `STUDIO_HOST_ROOT`), install viewer and settings, drop old images | `uv run studio-host deploy` |
+| Build the image on GitHub (`image.yml`), pull it on the Docker host (`STUDIO_HOST`, `STUDIO_HOST_DOCKER_CONFIG`, `STUDIO_HOST_ROOT`), install viewer and settings, drop old images | `uv run studio-host deploy` |
 | Publish the catalog and rules viewers to the Docker host's `catalog/` and `rules/` | `uv run studio-host publish` |
 | Run a Studio command on the Docker host in the deployed image | `uv run studio-host exec corpus run routine <name>` |
 | Download the site's corpora and run every site run on the Docker host; see [docs/docker-host.md](docs/docker-host.md) | `caffeinate -dimsu uv run studio-host stage` |

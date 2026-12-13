@@ -35,6 +35,81 @@ def test_host_commands_need_the_host_from_the_environment(
         cli._ssh("docker load")
 
 
+def test_deploy_builds_on_github_then_pulls_installs_and_tags_on_the_host(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The workflow run is found by its name; nothing is built here."""
+    monkeypatch.setenv("STUDIO_HOST", "user@docker-host")
+    monkeypatch.setenv("STUDIO_HOST_ROOT", "/srv/studio")
+    monkeypatch.setenv("STUDIO_HOST_DOCKER_CONFIG", "/srv/docker")
+    monkeypatch.setattr(cli.time, "sleep", lambda _seconds: None)
+    calls: list[list[str]] = []
+    lookups: list[list[str]] = []
+
+    def output(command: list[str]) -> str:
+        tag = calls[0][-1].removeprefix("tag=")
+        if command[:3] == ["gh", "run", "list"]:
+            lookups.append(command)
+            listed = [{"databaseId": 41, "displayTitle": "image 20261201-000000"}]
+            if len(lookups) > 1:
+                listed.append({"databaseId": 42, "displayTitle": f"image {tag}"})
+            return json.dumps(listed)
+        return f"{tag}\n20261201-000000\n"
+
+    monkeypatch.setattr(cli, "_run", calls.append)
+    monkeypatch.setattr(cli, "_output", output)
+
+    cli.deploy()
+
+    tag = calls[0][-1].removeprefix("tag=")
+    image = f"ghcr.io/anndata-omics-bridge/apb-studio:{tag}"
+    repository = "anndata-omics-bridge/apb-studio"
+    install = cli._docker_run(image, ["studio-host", "install"])
+    assert len(lookups) == 2
+    assert calls == [
+        ["gh", "workflow", "run", "image.yml", "-R", repository, "-f", f"tag={tag}"],
+        ["gh", "run", "watch", "42", "-R", repository, "--exit-status"],
+        ["ssh", "user@docker-host", f"DOCKER_CONFIG=/srv/docker docker pull {image}"],
+        ["ssh", "user@docker-host", f"mkdir -p /srv/studio && {install}"],
+        ["ssh", "user@docker-host", f"docker tag {image} apb-studio:current"],
+        [
+            "ssh",
+            "user@docker-host",
+            "docker image rm ghcr.io/anndata-omics-bridge/apb-studio:20261201-000000",
+        ],
+    ]
+
+
+def test_deploy_stops_when_github_never_lists_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STUDIO_HOST", "user@docker-host")
+    monkeypatch.setenv("STUDIO_HOST_ROOT", "/srv/studio")
+    monkeypatch.setenv("STUDIO_HOST_DOCKER_CONFIG", "/srv/docker")
+    monkeypatch.setattr(cli.time, "sleep", lambda _seconds: None)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(cli, "_run", calls.append)
+    monkeypatch.setattr(cli, "_output", lambda _command: "[]")
+
+    with pytest.raises(SystemExit, match="no image.yml run named"):
+        cli.deploy()
+
+    assert [call[:3] for call in calls] == [["gh", "workflow", "run"]], "nothing reaches the host"
+
+
+def test_deploy_needs_the_host_docker_login_before_it_builds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("STUDIO_HOST", "user@docker-host")
+    monkeypatch.setenv("STUDIO_HOST_ROOT", "/srv/studio")
+    monkeypatch.delenv("STUDIO_HOST_DOCKER_CONFIG", raising=False)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(cli, "_run", calls.append)
+
+    with pytest.raises(SystemExit, match="Set STUDIO_HOST_DOCKER_CONFIG"):
+        cli.deploy()
+
+    assert calls == []
+
+
 def test_install_replaces_deployed_files_and_keeps_runs_and_fixtures(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

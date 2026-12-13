@@ -1,34 +1,42 @@
 # Run Studio on a Docker host
 
-`studio-host` is Studio's command line for running corpora on a remote Docker host, installed with Studio like `corpus` and `fixture`. It builds a Docker image on your machine, loads it onto the host over SSH and runs Studio commands inside it there. Runs are written into one host folder, which a file server can serve where they are written; nothing is copied. `uv run studio-host --help` lists the commands.
+`studio-host` is Studio's command line for running corpora on a remote Docker host, installed with Studio like `corpus` and `fixture`. It has GitHub Actions build the Docker image, pulls it on the host and runs Studio commands inside it there. Runs are written into one host folder, which a file server can serve where they are written; nothing is copied. `uv run studio-host --help` lists the commands.
 
 The host and folder below are examples; Studio names no host.
 
 ## Before you start
 
-- Docker running on your machine. The image is built for linux/arm64
-- The sibling repositories checked out beside `apb_studio`, as in the anndata_bridge workspace. The image is built from your working tree, uncommitted changes included
+- The GitHub CLI `gh`, logged in with the `workflow` scope and allowed to run the apb-studio repository's workflows
 - SSH access to the host, with your account in its Docker group
-- The host's SSH destination and folder in two environment variables, for example in fish:
+- On the host, a Docker login to `ghcr.io` with a classic token holding only `read:packages`, in a folder of its own outside the host folder below:
+
+```bash
+mkdir -m 700 /srv/docker-login
+DOCKER_CONFIG=/srv/docker-login docker login ghcr.io -u <github user>
+```
+
+- The host's SSH destination, that login folder and the host folder in three environment variables, for example in fish:
 
 ```fish
 set -Ux STUDIO_HOST user@docker-host
+set -Ux STUDIO_HOST_DOCKER_CONFIG /srv/docker-login
 set -Ux STUDIO_HOST_ROOT /srv/apb-studio
 ```
 
-`STUDIO_HOST` may also be an alias from your SSH config.
+`STUDIO_HOST` may also be an alias from your SSH config. Docker on your machine is not needed.
 
-## 1. Deploy, after every code change
+## 1. Deploy, after every pushed change
 
 ```bash
 cd apb_studio
 uv run studio-host deploy
 ```
 
-- Builds the image from the workspace and loads it on the host over SSH: about 5 GB, a few minutes
+- Runs the apb-studio workflow `image.yml` and waits for it: it builds the image for linux/arm64 from the `main` commits of Studio and its siblings and pushes it to the private package `ghcr.io/anndata-omics-bridge/apb-studio`, about 7.5 GB. A change reaches the host only once it is pushed
+- Pulls the image on the host
 - Writes the corpus viewer, the fixture viewer, corpus files, workflow tables and settings into `STUDIO_HOST_ROOT`
-- Tags the new image `apb-studio:current` and removes older Studio images on both machines
-- The image is never pushed to a registry, so private sibling packages stay private
+- Tags the new image `apb-studio:current` and removes older Studio images on the host
+- The package stays private, so the private apb-aggregate stays private; each image records the commit of every repository it was built from in its labels
 
 ## 2. Run everything the site shows
 

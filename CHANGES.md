@@ -1,5 +1,6 @@
 # Changes
 
+- 2026-12-13: The Studio image is built on GitHub: `studio-host deploy` runs the new workflow `image.yml`, which builds linux/arm64 from the `main` commits of Studio and its siblings and pushes it to the private package `ghcr.io/anndata-omics-bridge/apb-studio`, then pulls it on the Docker host with the login in `STUDIO_HOST_DOCKER_CONFIG`. Nothing is built on your machine and uncommitted changes no longer reach the host; each image's labels name the commit of every repository it holds
 - 2026-12-12: New workflow `prolfquabenchmark` and corpus `prolfquabenchmark`: one `apb-export` call per dataset writes prolfquapp's AnnData as APB2's Parquet result (`prolfqua.parquet`), with the target, FASTA and sample annotation (the module's SDRF) that `workflow_tables/workflow_prolfquabenchmark.csv` names for the dataset. The corpus holds the 8 prolfquabenchmark datasets already in the fixture store
 - 2026-12-12: The catalog viewer's Coverage description no longer says only the apb and abundance sets appear: from apb-catalog 0.1.9 every set states a requirement for each key location, so Coverage reports on every set
 - 2026-12-12: The catalog viewer's address follows the view: the fragment names the tab, set, level and slot shown (`#tab=meanings&set=alphapepttools`), so **Share view**, a reload or a copied address reopens it, as in the corpus viewer

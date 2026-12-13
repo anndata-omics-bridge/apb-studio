@@ -1,21 +1,24 @@
-"""Studio on a Docker host: build the image here, load it there, run Studio commands inside it.
+"""Studio on a Docker host: build the image on GitHub, pull it there, run Studio commands in it.
 
 The host is configured outside Studio: ``STUDIO_HOST`` is its SSH destination (``user@host``
-or an SSH alias) and ``STUDIO_HOST_ROOT`` the folder there that holds everything, in the
+or an SSH alias), ``STUDIO_HOST_DOCKER_CONFIG`` the folder there holding the Docker login that
+pulls the private image, and ``STUDIO_HOST_ROOT`` the folder there that holds everything, in the
 workspace's layout: ``test_data_download/`` (the fixture store), ``apb_outputs/`` (runs),
 ``corpuses/``, ``workflow_tables/``, ``viewer/``, ``fixture_viewer/`` and ``config/``. A file
 server serves ``viewer/``, ``fixture_viewer/``, ``apb_outputs/``, ``corpuses/`` and the store
 where they are written. Each deploy replaces both viewers, corpus files and workflow tables and
-removes the previous image, here and on the host. ``publish`` writes the catalog and rules
+removes the previous image on the host. ``publish`` writes the catalog and rules
 viewers, published here from this workspace's bundles, to ``catalog/`` and ``rules/``.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import shutil
 import subprocess
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,9 +34,16 @@ from apb_studio.proteobench_config import PACKAGED as PROTEOBENCH_CONFIG
 from apb_studio.settings import StudioSettings, save_settings
 from apb_studio.zenodo_fixtures import PACKAGED as ZENODO_CONFIG
 
-IMAGE = "apb-studio"
-CURRENT = f"{IMAGE}:current"
-PLATFORM = "linux/arm64"
+CURRENT = "apb-studio:current"
+"""The host's tag of the deployed image, which ``exec`` and ``stage`` run."""
+REPOSITORY = "anndata-omics-bridge/apb-studio"
+"""The GitHub repository whose workflow builds the image."""
+WORKFLOW = "image.yml"
+REGISTRY_IMAGE = f"ghcr.io/{REPOSITORY}"
+"""The private package the workflow pushes and the host pulls."""
+RUN_LOOKUPS = 30
+RUN_LOOKUP_SECONDS = 2
+"""GitHub lists a dispatched run after a few seconds; ``deploy`` looks for it this often."""
 CONTAINER_ROOT = Path("/data")
 """Where the host folder is mounted: the image's working directory, and ``XDG_CONFIG_HOME``
 is its ``config/``, so Studio reads the settings ``install`` writes."""
@@ -77,17 +87,13 @@ BUNDLE_FOLDERS = ("data", "results")
 app = App(name="studio-host", help="Build, deploy and run APB Studio on a Docker host.")
 
 
-def _workspace() -> Path:
-    """The anndata_bridge workspace this checkout of Studio sits in."""
-    return Path(__file__).resolve().parents[4]
-
-
 def _setting(name: str) -> str:
     """A host setting from the environment; Studio itself names no host."""
     value = os.environ.get(name)
     if not value:
         raise SystemExit(
-            f"Set {name}: STUDIO_HOST is the SSH destination, STUDIO_HOST_ROOT its folder"
+            f"Set {name}: STUDIO_HOST is the SSH destination, STUDIO_HOST_ROOT its folder, "
+            "STUDIO_HOST_DOCKER_CONFIG the folder there holding its Docker login"
         )
     return value
 
@@ -113,43 +119,49 @@ def _run(command: list[str]) -> None:
     subprocess.run(command, check=True)
 
 
+def _output(command: list[str]) -> str:
+    """What ``command`` writes to standard output."""
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout
+
+
 def _tags(command: list[str]) -> list[str]:
-    """The tags of ``IMAGE`` that ``command`` lists, one per line."""
-    output = subprocess.run(command, check=True, capture_output=True, text=True).stdout
-    return [tag for tag in output.split() if tag and tag != "<none>"]
+    """The image tags that ``command`` lists, one per line."""
+    return [tag for tag in _output(command).split() if tag and tag != "<none>"]
+
+
+def _build_run(tag: str) -> str:
+    """The id of the workflow run building ``tag``, found by its name once GitHub lists it."""
+    name = f"image {tag}"
+    listing = ["gh", "run", "list", "-R", REPOSITORY, "--workflow", WORKFLOW]
+    for _ in range(RUN_LOOKUPS):
+        for run in json.loads(_output([*listing, "--json", "databaseId,displayTitle"])):
+            if run["displayTitle"] == name:
+                return str(run["databaseId"])
+        time.sleep(RUN_LOOKUP_SECONDS)
+    raise SystemExit(f"GitHub lists no {WORKFLOW} run named {name!r}")
 
 
 @app.command
 def deploy() -> None:
-    """Build the image, load it on the host, install viewer and settings, drop old images."""
-    tag = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    image = f"{IMAGE}:{tag}"
-    workspace = _workspace()
-    _run(
-        [
-            "docker", "buildx", "build", "--platform", PLATFORM, "--load",
-            "-f", str(workspace / "apb_studio" / "docker" / "Dockerfile"),
-            "-t", image, str(workspace),
-        ]
-    )  # fmt: skip
-    logger.info("Loading {} on {}", image, _setting("STUDIO_HOST"))
-    save = subprocess.Popen(
-        ["docker", "save", "--platform", PLATFORM, image], stdout=subprocess.PIPE
-    )
-    load = subprocess.run(_ssh("docker load"), stdin=save.stdout, check=False)
-    if save.stdout is not None:
-        save.stdout.close()
-    if save.wait() != 0 or load.returncode != 0:
-        raise SystemExit(f"Loading {image} on {_setting('STUDIO_HOST')} failed")
+    """Build the image on GitHub, pull it on the host, install viewer and settings, drop old images.
+
+    The workflow builds the ``main`` commits of Studio and its siblings, so a change reaches the
+    host once it is pushed.
+    """
+    config = shlex.quote(_setting("STUDIO_HOST_DOCKER_CONFIG"))
     root = shlex.quote(_setting("STUDIO_HOST_ROOT"))
+    tag = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    image = f"{REGISTRY_IMAGE}:{tag}"
+    _run(["gh", "workflow", "run", WORKFLOW, "-R", REPOSITORY, "-f", f"tag={tag}"])
+    _run(["gh", "run", "watch", _build_run(tag), "-R", REPOSITORY, "--exit-status"])
+    _run(_ssh(f"DOCKER_CONFIG={config} docker pull {image}"))
     _run(_ssh(f"mkdir -p {root} && {_docker_run(image, ['studio-host', 'install'])}"))
     _run(_ssh(f"docker tag {image} {CURRENT}"))
-    listing = ["docker", "images", IMAGE, "--format", "{{.Tag}}"]
-    stale = [t for t in _tags(_ssh(shlex.join(listing))) if t not in {tag, "current"}]
+    listing = shlex.join(["docker", "images", REGISTRY_IMAGE, "--format", "{{.Tag}}"])
+    stale = [t for t in _tags(_ssh(listing)) if t != tag]
     if stale:
-        _run(_ssh(shlex.join(["docker", "image", "rm", *(f"{IMAGE}:{t}" for t in stale)])))
-    local = [t for t in _tags(listing) if t != tag]
-    _run(["docker", "image", "rm", image, *(f"{IMAGE}:{t}" for t in local)])
+        removal = ["docker", "image", "rm", *(f"{REGISTRY_IMAGE}:{t}" for t in stale)]
+        _run(_ssh(shlex.join(removal)))
     logger.info("Deployed {} on {} as {}", image, _setting("STUDIO_HOST"), CURRENT)
 
 
