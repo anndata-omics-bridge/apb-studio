@@ -248,7 +248,11 @@ def _zip(members: dict[str, bytes]) -> bytes:
     return buffer.getvalue()
 
 
-ZIPPED_FILES = {**TABLES, "mqpar.xml": b"<MaxQuantParams/>"}
+ZIPPED_FILES = {
+    **TABLES,
+    "mqpar.xml": b"<MaxQuantParams/>",
+    "annotation.csv": b"Raw.File,Group\nA,dilution_a\n",
+}
 
 
 def _zipped_record() -> ZenodoRecord:
@@ -261,6 +265,7 @@ def _zipped_record() -> ZenodoRecord:
                 module="some_module",
                 software_name="MaxQuant",
                 parameters="mqpar.xml",
+                annotation="annotation.csv",
                 archive="zipped.zip",
                 files={name: f"zipped/{name}" for name in ZIPPED_FILES},
             ),
@@ -271,8 +276,8 @@ def _zipped_record() -> ZenodoRecord:
 @pytest.mark.parametrize(
     ("tables", "stored"),
     [
-        (PlainTables(), {"evidence.txt", "peptides.txt", "mqpar.xml"}),
-        (GzipTables(), {"evidence.txt.gz", "peptides.txt.gz", "mqpar.xml"}),
+        (PlainTables(), {"evidence.txt", "peptides.txt", "mqpar.xml", "annotation.csv"}),
+        (GzipTables(), {"evidence.txt.gz", "peptides.txt.gz", "mqpar.xml", "annotation.csv"}),
     ],
 )
 def test_a_zipped_dataset_is_verified_unpacked_and_its_zip_removed(
@@ -294,6 +299,7 @@ def test_a_zipped_dataset_is_verified_unpacked_and_its_zip_removed(
     data = evidence.read_bytes()
     assert (gzip.decompress(data) if evidence.suffix == ".gz" else data) == TABLES["evidence.txt"]
     assert (folder / "mqpar.xml").read_bytes() == ZIPPED_FILES["mqpar.xml"]
+    assert (folder / "annotation.csv").read_bytes() == ZIPPED_FILES["annotation.csv"], "plain"
     assert zenodo_fixtures.is_present(store, record, record.datasets[0])
     asked.clear()
     zenodo_fixtures.acquire(store, record, tables)

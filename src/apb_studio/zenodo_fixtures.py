@@ -41,7 +41,8 @@ class ZenodoDataset(BaseModel):
     """One dataset: record files stored in one folder, exported as one corpus row.
 
     ``files`` maps each stored name to its record file, or, when ``archive`` names the zip
-    holding the dataset, to its member path inside that zip.
+    holding the dataset, to its member path inside that zip. ``parameters`` and ``annotation``
+    are kept plain: they are read whole by name, never as vendor tables.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -54,11 +55,21 @@ class ZenodoDataset(BaseModel):
     archive: str | None = None
     input: str | None = None
     parameters: str | None = None
+    annotation: str | None = None
+
+    def is_table(self, stored: str) -> bool:
+        """Say whether a stored file is a vendor table, which the store may keep gzipped."""
+        return stored not in (self.parameters, self.annotation)
 
     @model_validator(mode="after")
     def names_are_stored_files(self) -> Self:
-        """Require ``input`` and ``parameters`` to name files the dataset stores."""
-        for field, value in (("input", self.input), ("parameters", self.parameters)):
+        """Require ``input``, ``parameters`` and ``annotation`` to name files it stores."""
+        named = (
+            ("input", self.input),
+            ("parameters", self.parameters),
+            ("annotation", self.annotation),
+        )
+        for field, value in named:
             if value is not None and value not in self.files:
                 raise ValueError(f"{self.name}: {field} {value!r} is not one of its files")
         for stored, source in self.files.items():
@@ -210,7 +221,7 @@ def acquire(
                 raise ValueError(f"record {record.record_id} has no file {key!r}")
             url, md5 = remote[key]
             downloaded = fetch_file(url, folder / key, partial(_check_md5, md5))
-            tables.keep_download(downloaded, folder / stored, table=stored != dataset.parameters)
+            tables.keep_download(downloaded, folder / stored, table=dataset.is_table(stored))
         logger.info("[{}] stored {}", record.name, folder)
 
 
@@ -230,7 +241,7 @@ def _unpack(archive: Path, dataset: ZenodoDataset, tables: TableStorage) -> None
             extracted = scratch / PurePosixPath(member).name
             with bundle.open(member) as source, extracted.open("wb") as target:
                 shutil.copyfileobj(source, target, 1 << 20)
-            tables.keep_download(extracted, folder / stored, table=stored != dataset.parameters)
+            tables.keep_download(extracted, folder / stored, table=dataset.is_table(stored))
     shutil.rmtree(scratch)
     archive.unlink()
 

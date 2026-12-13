@@ -11,7 +11,8 @@
 # fractionated MaxQuant evidence (raw files) and peptides.txt (experiments), cannot share one
 # APB result, so each is its own dataset and run. `parameters` names the vendor
 # parameter file; without it the row has none, and only workflows that read no vendor
-# parameters can run it. docs/datasets.md describes the records.
+# parameters can run it. `annotation` names a sample annotation stored with the dataset; it
+# stays plain, as apb2 reads annotations only as .csv or .tsv. docs/datasets.md describes the records.
 
 schema_version = 1
 
@@ -603,3 +604,33 @@ software_name = "DIA-NN"
 software_version = "1.8"
 input = "diann-report.tsv"
 files = { "diann-report.tsv" = "TPCPA__diann-report.tsv.gz", "annotation_file.csv" = "TPCPA__annotation_data__annotation_file.csv.gz", "run_times.csv" = "TPCPA__annotation_data__run_times.csv.gz", "runs.csv" = "TPCPA__annotation_data__runs.csv.gz", "sample_info.txt" = "TPCPA__annotation_data__sample_info.txt.gz", "sample_labels.txt" = "TPCPA__annotation_data__sample_labels.txt.gz" }
+
+# prolfquabenchmark's vendor inputs that no other archive holds: the MaxQuant 1.6.10.43 search
+# of IonStar (PXD003881), with its two search FASTA files (human, E. coli) and the dilution
+# annotation. The peptide dataset reads the folder; the protein one proteinGroups.txt alone,
+# for the protein-group export. The FragPipe 14 and CPTAC files in the record are prepared
+# outside Studio.
+[[records]]
+name = "prolfquabenchmark_inputs"
+record_id = 25164497
+
+[[records.datasets]]
+name = "ionstar_maxquant"
+module = "PXD003881"
+software_name = "MaxQuant"
+software_version = "1.6.10.43"
+parameters = "mqpar.xml"
+annotation = "annotation.csv"
+archive = "ionstar_maxquant.zip"
+files = { "evidence.txt" = "ionstar_maxquant/evidence.txt", "modificationSpecificPeptides.txt" = "ionstar_maxquant/modificationSpecificPeptides.txt", "peptides.txt" = "ionstar_maxquant/peptides.txt", "proteinGroups.txt" = "ionstar_maxquant/proteinGroups.txt", "mqpar.xml" = "ionstar_maxquant/mqpar.xml", "uniprot-proteome_UP000005640_reviewed_yes.fasta" = "ionstar_maxquant/uniprot-proteome_UP000005640_reviewed_yes.fasta.gz", "uniprot-proteome_UP000000625_reviewed_yes.fasta" = "ionstar_maxquant/uniprot-proteome_UP000000625_reviewed_yes.fasta.gz", "annotation.csv" = "ionstar_maxquant/annotation.csv" }
+
+[[records.datasets]]
+name = "ionstar_maxquant_protein"
+module = "PXD003881"
+software_name = "MaxQuant"
+software_version = "1.6.10.43"
+input = "proteinGroups.txt"
+parameters = "mqpar.xml"
+annotation = "annotation.csv"
+archive = "ionstar_maxquant.zip"
+files = { "proteinGroups.txt" = "ionstar_maxquant/proteinGroups.txt", "mqpar.xml" = "ionstar_maxquant/mqpar.xml", "uniprot-proteome_UP000005640_reviewed_yes.fasta" = "ionstar_maxquant/uniprot-proteome_UP000005640_reviewed_yes.fasta.gz", "uniprot-proteome_UP000000625_reviewed_yes.fasta" = "ionstar_maxquant/uniprot-proteome_UP000000625_reviewed_yes.fasta.gz", "annotation.csv" = "ionstar_maxquant/annotation.csv" }

@@ -10,6 +10,7 @@ Open a record to browse and download its files on Zenodo. The Fixture Manager do
 | [APB quantification examples](https://doi.org/10.5281/zenodo.24418695) | `uv run fixture download apb_examples` | `apb_examples`, also `routine` for MetaMorpheus | conversion with MaxQuant `mqpar.xml` or parameter-free MetaMorpheus input |
 | [FragPipe TMT PSMs](https://doi.org/10.5281/zenodo.15879865) | `uv run fixture download fragpipe_tmt` | `fragpipe_tmt` | conversion with `fragpipe.workflow` once APB2 has a FragPipe TMT rule |
 | [FragPipe TMT outputs from PRIDE](https://doi.org/10.5281/zenodo.24419700) | `uv run fixture download fragpipe_pride` | `fragpipe_pride` | as `fragpipe_tmt`, with `convert_no_param` for inputs without `fragpipe.workflow` |
+| [prolfquabenchmark inputs](https://doi.org/10.5281/zenodo.25164497) | `uv run fixture download prolfquabenchmark` | `prolfquabenchmark` | `prolfquabenchmark` |
 | [mzTab and mzTab-M test files](#mztab-and-mztab-m-test-files) | [Browse all 73 datasets on Zenodo](https://zenodo.org/records/24420575#description) | — | integration pending |
 
 ## APB quantitative proteomics example datasets
@@ -23,6 +24,10 @@ The dataset includes matching FlashLFQ settings, the original public SDRF, a sep
 Version 2 adds `maxquant_dda_qexactive` and `maxquant_dda_astral`: complete MaxQuant 2.0.1.0 searches run at FGCZ on the ProteoBench DDA samples, Q Exactive HF-X (PRIDE PXD028735) and 15-min Orbitrap Astral, six runs each. Each folder holds `evidence.txt`, `modificationSpecificPeptides.txt`, `peptides.txt` and `proteinGroups.txt`, the `mqpar.xml`, MaxQuant's `parameters.txt` and `summary.txt`, the search FASTA and provenance. Every raw file is its own experiment, so all four levels share samples and the folder is one APB run. The modules `dda_qexactive` and `dda_astral` assign the HYE FASTA, which holds the same proteins as the search FASTA. Both are selected in `apb_examples` only.
 
 Each dataset lands MD5-verified in `test_data_download/zenodo/<record>/<dataset>/`, with its tables kept gzipped and only the parameter file decompressed, or, with `--no-gzip`, fully decompressed, and gets a `downloads.csv` row keyed `zenodo/<record>/<dataset>`, the key a corpus file lists. A dataset of related tables names its folder as input; APB reads the tables inside by their MaxQuant names. A dataset without a parameter file has an empty `vendor_parameter_file_paths`, which workflows reading vendor parameters refuse; one with several, as a quantms submission's `param_0` and `param_1`, lists them `;`-separated.
+
+## prolfquabenchmark inputs
+
+[Zenodo record 25164497](https://doi.org/10.5281/zenodo.25164497) (CC-BY-4.0) holds the prolfquabenchmark vendor outputs that no other archive holds, one zip each: the MaxQuant 1.6.10.43 search of IonStar (PXD003881), the IonStar FragPipe 14 outputs and the CPTAC MaxQuant `peptides.txt`. Studio reads only `ionstar_maxquant.zip`, as two datasets: `ionstar_maxquant` (the folder: evidence, modificationSpecificPeptides, peptides and proteinGroups) and `ionstar_maxquant_protein` (`proteinGroups.txt` alone, for apb-export's `prolfqua-protein`). Both store `mqpar.xml`, the human and E. coli search FASTA files and `annotation.csv`, the dilution groups of the 20 runs, kept plain as the dataset's `annotation`. The FragPipe 14 and CPTAC files are prepared outside Studio.
 
 ## FragPipe TMT PSM tables
 

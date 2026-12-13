@@ -2064,8 +2064,10 @@ def test_prolfquabenchmark_exports_the_target_fasta_and_annotation_its_row_names
     """One apb-export call per dataset, written as APB2's Parquet result with its sidecar."""
     table = tmp_path / "workflow_prolfquabenchmark.csv"
     table.write_text(
-        "dataset,target,fasta,annotation\n"
-        "Repo/vendor,prolfqua-protein,fasta/hye.fasta,sdrf/dia_aif.sdrf.tsv\n",
+        "dataset,target,fasta,annotation,abundance\n"
+        "Repo/vendor,prolfqua-protein,fasta/hye.fasta;fasta/ecoli.fasta,sdrf/dia_aif.sdrf.tsv,"
+        "LFQ_intensity\n"
+        "Repo/other,prolfqua,fasta/hye.fasta,sdrf/dia_aif.sdrf.tsv,\n",
         encoding="utf-8",
     )
     context = WorkflowContext(
@@ -2088,17 +2090,25 @@ def test_prolfquabenchmark_exports_the_target_fasta_and_annotation_its_row_names
         str(resolve_file(tmp_path, "vendor.txt")),
         str(output),
     ]
-    fasta = resolve_file(tmp_path, "fasta/hye.fasta")
+    fastas = [resolve_file(tmp_path, f"fasta/{name}.fasta") for name in ("hye", "ecoli")]
     annotation = resolve_file(tmp_path, "sdrf/dia_aif.sdrf.tsv")
-    assert step.command[step.command.index("--fasta") + 1] == str(fasta)
+    given = [step.command[i + 1] for i, part in enumerate(step.command) if part == "--fasta"]
+    assert given == [str(fasta) for fasta in fastas]
     assert step.command[step.command.index("--annotation") + 1] == str(annotation)
-    assert Artifact(role="fasta", path=fasta) in step.inputs
+    assert step.command[step.command.index("--abundance") + 1] == "LFQ_intensity"
+    assert [Artifact(role="fasta", path=fasta) for fasta in fastas] == [
+        artifact for artifact in step.inputs if artifact.role == "fasta"
+    ]
     assert Artifact(role="annotation", path=annotation) in step.inputs
     sidecar = Artifact(role="representation", path=output.with_name(f"{output.name}.apb.json"))
     assert step.outputs == [Artifact(role="export", path=output), sidecar]
 
-    elsewhere = context.model_copy(
+    other = context.model_copy(
         update={"dataset": dataset().model_copy(update={"dataset": "Repo/other"})}
+    )
+    assert "--abundance" not in prolfquabenchmark_steps(other)[0].command, "empty: the default"
+    elsewhere = context.model_copy(
+        update={"dataset": dataset().model_copy(update={"dataset": "Repo/missing"})}
     )
     with pytest.raises(ValueError, match="No workflow row"):
         prolfquabenchmark_steps(elsewhere)
@@ -2106,10 +2116,10 @@ def test_prolfquabenchmark_exports_the_target_fasta_and_annotation_its_row_names
     with pytest.raises(ValueError, match="workflow_prolfquabenchmark.csv is required"):
         prolfquabenchmark_steps(context.model_copy(update={"workflow_table": None}))
     table.write_text(
-        "dataset,target,fasta,annotation\nRepo/vendor,prolfqua-protein,fasta/hye.fasta,\n",
+        "dataset,target,fasta,annotation,abundance\nRepo/vendor,prolfqua-protein,fasta/hye.fasta,,\n",
         encoding="utf-8",
     )
-    with pytest.raises(ValueError, match="each filled"):
+    with pytest.raises(ValueError, match="'annotation'\\) filled"):
         prolfquabenchmark_steps(context)
 
 
@@ -2121,7 +2131,7 @@ def test_prolfquabenchmark_table_covers_the_prolfquabenchmark_corpus() -> None:
     for row in rows:
         workflow = join_workflow(row.model_dump(), table, on=("dataset",))
         assert tuple(workflow) == PROLFQUABENCHMARK_COLUMNS
-        assert all(workflow.values())
+        assert all(workflow[column] for column in ("dataset", "target", "fasta", "annotation"))
 
 
 def test_proteopy_export_writes_one_folder_of_the_levels_present(tmp_path: Path) -> None:

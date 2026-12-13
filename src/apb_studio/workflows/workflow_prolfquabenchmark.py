@@ -1,7 +1,8 @@
 """prolfquabenchmark's inputs: prolfquapp's AnnData as APB2's Parquet result, one per dataset.
 
-The workflow table names, per dataset, the apb-export target, the FASTA whose columns apb-fasta
-adds, and the sample annotation (an SDRF or a prolfquapp CSV) whose columns become the factors.
+The workflow table names, per dataset, the apb-export target, the FASTA files whose columns
+apb-fasta adds (``;``-separated), the sample annotation (an SDRF or a prolfquapp CSV) whose
+columns become the factors, and optionally the abundance the target writes as its X.
 apb-export converts and exports in one call, from its own environment.
 """
 
@@ -15,7 +16,8 @@ from apb_studio.workflows.export import TOOL, export_step
 
 TOOLS = (TOOL,)
 PARAMETER_INPUTS = optional_parameter_inputs
-WORKFLOW_COLUMNS = ("dataset", "target", "fasta", "annotation")
+WORKFLOW_COLUMNS = ("dataset", "target", "fasta", "annotation", "abundance")
+REQUIRED_COLUMNS = ("dataset", "target", "fasta", "annotation")
 
 
 def steps(context: WorkflowContext) -> list[StepSpec]:
@@ -24,15 +26,16 @@ def steps(context: WorkflowContext) -> list[StepSpec]:
     if table is None:
         raise ValueError("workflow_prolfquabenchmark.csv is required")
     row = join_workflow(context.dataset.model_dump(), table, on=("dataset",))
-    if tuple(row) != WORKFLOW_COLUMNS or not all(row.values()):
-        raise ValueError(f"{table} must have exactly {WORKFLOW_COLUMNS}, each filled")
+    if tuple(row) != WORKFLOW_COLUMNS or not all(row[column] for column in REQUIRED_COLUMNS):
+        raise ValueError(f"{table} must have exactly {WORKFLOW_COLUMNS}, {REQUIRED_COLUMNS} filled")
     return [
         export_step(
             context,
             row["target"],
-            fasta=resolve_file(context.data_root, row["fasta"]),
+            fastas=tuple(resolve_file(context.data_root, path) for path in row["fasta"].split(";")),
             annotation=resolve_file(context.data_root, row["annotation"]),
             extension=".parquet",
+            abundance=row["abundance"] or None,
         )
     ]
 

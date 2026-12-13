@@ -37,22 +37,24 @@ def _module_file(context: WorkflowContext, column: str) -> Path | None:
     return None
 
 
-def module_fasta(context: WorkflowContext) -> Path | None:
+def module_fasta(context: WorkflowContext) -> tuple[Path, ...]:
     """The FASTA the workflow table names for the dataset's module; none is no FASTA check."""
-    return _module_file(context, "fasta")
+    fasta = _module_file(context, "fasta")
+    return () if fasta is None else (fasta,)
 
 
 def export_step(
     context: WorkflowContext,
     target: str,
-    fasta: Path | None = None,
+    fastas: tuple[Path, ...] = (),
     annotation: Path | None = None,
     extension: str | None = None,
+    abundance: str | None = None,
 ) -> StepSpec:
     """Convert the vendor files, FASTA-check and annotate them if given, write ``target``'s file.
 
     The file has the extension the target's tool opens, unless ``extension`` names another one
-    the target writes.
+    the target writes. ``abundance`` picks the abundance the target writes as its X.
     """
     dataset = context.dataset
     source = resolve_file(context.data_root, dataset.input_file)
@@ -70,14 +72,15 @@ def export_step(
             *[argument for path in parameters for argument in ("--params", str(path))],
             "--software",
             parameter_software(dataset.software_name),
-            *(["--fasta", str(fasta)] if fasta is not None else []),
+            *[argument for fasta in fastas for argument in ("--fasta", str(fasta))],
             *(["--annotation", str(annotation)] if annotation is not None else []),
+            *(["--abundance", abundance] if abundance is not None else []),
         ],
         inputs=[
             Artifact(role="vendor_table", path=source),
             *[Artifact(role="vendor_secondary", path=secondary) for secondary in secondary_inputs],
             *[Artifact(role="vendor_parameter_file", path=path) for path in parameters],
-            *([Artifact(role="fasta", path=fasta)] if fasta is not None else []),
+            *[Artifact(role="fasta", path=fasta) for fasta in fastas],
             *([Artifact(role="annotation", path=annotation)] if annotation is not None else []),
         ],
         outputs=[

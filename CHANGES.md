@@ -1,5 +1,6 @@
 # Changes
 
+- 2026-12-13: Zenodo record 25164497, prolfquabenchmark's vendor inputs, in `zenodo.toml`: `ionstar_maxquant` and `ionstar_maxquant_protein`. A dataset's `annotation` file is stored plain, not gzipped, as apb2 reads annotations only as `.csv` or `.tsv`. The `prolfquabenchmark` workflow table takes several `;`-separated FASTA files and an optional `abundance`, passed to apb-export as `--fasta` each and `--abundance`
 - 2026-12-13: The standalone Python launcher in `scripts/studio.py` runs commands such as `studio corpus workflows` directly on the Docker host using the deployed Studio image.
 - 2026-12-13: Run `uv run studio-host stage` inside the Docker image or from the workstation. A remote stage uses one SSH connection and one container for all site runs. The image builds from nine public repositories and needs no private aggregation checkout or token.
 - 2026-12-13: The Studio image is built on GitHub: `studio-host deploy` runs the new workflow `image.yml`, which builds linux/arm64 from the `main` commits of Studio and its siblings and pushes it to the private package `ghcr.io/anndata-omics-bridge/apb-studio`, then pulls it on the Docker host with the login in `STUDIO_HOST_DOCKER_CONFIG`. Nothing is built on your machine and uncommitted changes no longer reach the host; each image's labels name the commit of every repository it holds

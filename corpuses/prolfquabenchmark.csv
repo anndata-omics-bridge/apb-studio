@@ -7,3 +7,5 @@ Results_quant_ion_DIA_diaPASEF/e0b85747554042cf392ea706aee617abcf70901f,diaPASEF
 Results_quant_ion_DDA/45486140efcbe205e2485f1ef4d668ec3d79fb99,QExactive_FragPipe · FragPipe 22 · dda_qexactive
 Results_quant_ion_DDA/88dfa519f8ea30521e209ef1c005eee9ac38e555,QExactive_FragPipe_MBR · FragPipe 22 MBR · dda_qexactive
 zenodo/apb_examples/maxquant_dda_qexactive,QExactive_MaxQuant · MaxQuant 2.0.1.0 · dda_qexactive
+zenodo/prolfquabenchmark_inputs/ionstar_maxquant,IonStar_MaxQuant · MaxQuant 1.6.10.43 · PXD003881
+zenodo/prolfquabenchmark_inputs/ionstar_maxquant_protein,IonStar_MaxQuant_protein · MaxQuant 1.6.10.43 · PXD003881
