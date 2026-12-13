@@ -1,6 +1,6 @@
 # Run Studio on a Docker host
 
-`studio-host` is Studio's command line for running corpora on a remote Docker host, installed with Studio like `corpus` and `fixture`. It has GitHub Actions build the Docker image, pulls it on the host and runs Studio commands inside it there. Runs are written into one host folder, which a file server can serve where they are written; nothing is copied. `uv run studio-host --help` lists the commands.
+For a first install or an image update on 39, follow [Run on 39 with apbdock](running.md). This page covers managing a Docker host from a workstation with `studio-host`.
 
 The host and folder below are examples; Studio names no host.
 
@@ -29,7 +29,7 @@ apbdock update
 
 The launcher checks the image's Studio revision labels, installs its viewers and configuration, and tags the installed image as `apb-studio:current`. If the image is already current, it skips installation. Updating starts no corpus jobs.
 
-For a first deployment or a change confined to a sibling repository, trigger a fresh build and deployment from the workstation.
+If only a sibling repository changed, trigger a fresh build and deployment from the workstation.
 
 ```bash
 cd apb_studio
@@ -44,13 +44,14 @@ uv run studio-host deploy
 
 ## 2. Install the Python launcher on the Docker host
 
-On the host, install [src/apb_studio/host/apbdock.py](https://github.com/anndata-omics-bridge/apb-studio/blob/main/src/apb_studio/host/apbdock.py) once. Use the same data folder as above and put `~/.local/bin` on your `PATH`.
+Follow [Install apbdock](running.md#install-apbdock) on the host. For the example above, select the same data folder with `apbdock init /srv/apb-studio`.
+
+To update the launcher itself, run these commands from the directory where you cloned Studio.
 
 ```bash
-mkdir -p ~/.local/bin ~/.config/apb-studio
-curl -fsSL https://raw.githubusercontent.com/anndata-omics-bridge/apb-studio/main/src/apb_studio/host/apbdock.py \
-  -o ~/.local/bin/apbdock && chmod +x ~/.local/bin/apbdock
-printf '%s\n' /srv/apb-studio > ~/.config/apb-studio/host-root
+git -C apb-studio-cli pull --ff-only
+install -Dm700 apb-studio-cli/src/apb_studio/host/apbdock.py \
+  "$HOME/.local/bin/apbdock"
 ```
 
 `apbdock` passes the command and arguments to `apb-studio:current`, mounts the configured folder at `/data` and runs as your user. Setting `STUDIO_HOST_ROOT` on the host overrides the saved folder.

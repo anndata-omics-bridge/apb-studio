@@ -1,16 +1,46 @@
 # Run on 39 with apbdock
 
-Connect from the Mac with `ssh -l "$USER" 39`. **Run the commands below on 39.** [`apbdock`](docker-host.md#2-install-the-python-launcher-on-the-docker-host) starts Docker and mounts the Studio data folder.
+Connect from your Mac with `ssh -l "$USER" 39`. **Run everything below on 39.** Already set up? [Update the image](#update-the-image) or [test it](#test-the-installation).
+
+## Install apbdock
+
+You need Git, Python 3.10+ and Docker access on the Linux ARM64 host.
+
+```bash
+git clone --depth 1 \
+  https://github.com/anndata-omics-bridge/apb-studio.git apb-studio-cli
+install -Dm700 apb-studio-cli/src/apb_studio/host/apbdock.py \
+  "$HOME/.local/bin/apbdock"
+export PATH="$HOME/.local/bin:$PATH"
+apbdock --help
+```
+
+## First image install
+
+The published site on 39 already uses `/scratch/apb-studio`. **Skip this step if your account is configured for that site.**
+
+For a fresh installation, choose a new or empty data folder. `init` pulls the latest image from GitHub, installs Studio and remembers the folder.
+
+```bash
+apbdock init "/scratch/$USER/apb-studio"
+```
 
 ## Update the image
 
-Each push to Studio's `main` starts a [GitHub image build](https://github.com/anndata-omics-bridge/apb-studio/actions/workflows/image.yml). Once it succeeds, run this on 39.
+After the [GitHub build](https://github.com/anndata-omics-bridge/apb-studio/actions/workflows/image.yml) succeeds, pull the latest image. This keeps downloads and results.
 
 ```bash
 apbdock update
 ```
 
-`apbdock --update` does the same. Both install the latest published image and keep downloaded inputs and run results. Ordinary commands use that image until the next update.
+## Test the installation
+
+Check the configuration and list workflows without downloading inputs or starting jobs.
+
+```bash
+apbdock corpus configure
+apbdock corpus workflows --names
+```
 
 ## Download and convert
 
@@ -61,7 +91,7 @@ apbdock corpus run all convert
 </div>
 <div class="apb-step" markdown="1">
 
-**[Open the Corpus viewer](https://apps-dev.bfabric.org/proteobridge/apb-studio/)**
+**[Open the published site's Corpus viewer](https://apps-dev.bfabric.org/proteobridge/apb-studio/)**
 
 Run overview → Datasets → failed steps
 

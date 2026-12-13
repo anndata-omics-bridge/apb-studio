@@ -113,6 +113,11 @@ def update_docker(host: Path, monkeypatch: pytest.MonkeyPatch) -> list[list[str]
         calls.append(command)
         if command[1] == os.getenv("TEST_FAIL_DOCKER"):
             raise subprocess.CalledProcessError(42, command)
+        if command[1] == "run":
+            mount = command[command.index("-v") + 1]
+            settings = Path(mount.removesuffix(":/data")) / "config/apb-studio/settings.json"
+            settings.parent.mkdir(parents=True, exist_ok=True)
+            settings.write_text("{}")
 
     def output(command: list[str], text: bool = False) -> str:
         calls.append(command)
@@ -129,6 +134,68 @@ def update_docker(host: Path, monkeypatch: pytest.MonkeyPatch) -> list[list[str]
     monkeypatch.setattr(subprocess, "run", run)
     monkeypatch.setattr(subprocess, "check_output", output)
     return calls
+
+
+@pytest.mark.parametrize("current", ["", "sha256:new"])
+def test_init_installs_into_fresh_folder_and_saves_it(
+    update_docker: list[list[str]], current: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("STUDIO_HOST_ROOT")
+    monkeypatch.setenv("TEST_CURRENT_IMAGE", current)
+    monkeypatch.chdir(tmp_path)
+    config = tmp_path / ".config/apb-studio/host-root"
+    config.unlink()
+    root = tmp_path.resolve() / "fresh data"
+    monkeypatch.setattr(sys, "argv", ["apbdock", "init", "fresh data"])
+    apbdock.main()
+    assert config.read_text().strip() == str(root)
+    assert update_docker[0] == ["docker", "pull", "ghcr.io/anndata-omics-bridge/apb-studio:latest"]
+    assert update_docker[-2][-4:] == [f"{root}:/data", "sha256:new", "studio-host", "install"]
+    assert update_docker[-1] == ["docker", "tag", "sha256:new", "apb-studio:current"]
+    assert f"{root}:/data" in apbdock.build_container_cmd(["corpus", "workflows"], tty=False)
+
+
+def test_init_failure_keeps_previous_folder(
+    update_docker: list[list[str]], host: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("STUDIO_HOST_ROOT")
+    monkeypatch.setenv("TEST_FAIL_DOCKER", "run")
+    monkeypatch.setattr(sys, "argv", ["apbdock", "init", str(host.parent / "new")])
+    with pytest.raises(SystemExit) as exc:
+        apbdock.main()
+    assert exc.value.code == 42
+    assert update_docker[-1][1] == "run"
+    assert f"{host}:/data" in apbdock.build_container_cmd(["corpus", "workflows"], tty=False)
+
+
+def test_init_checks_destination_before_pull(
+    update_docker: list[list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["apbdock", "init", str(tmp_path)])
+    with pytest.raises(SystemExit, match="STUDIO_HOST_ROOT"):
+        apbdock.main()
+    monkeypatch.delenv("STUDIO_HOST_ROOT")
+    with pytest.raises(SystemExit, match="empty folder"):
+        apbdock.main()
+    existing = tmp_path / "existing.txt"
+    existing.write_text("keep")
+    monkeypatch.setattr(sys, "argv", ["apbdock", "init", str(existing)])
+    with pytest.raises(SystemExit, match="existing.txt"):
+        apbdock.main()
+    assert existing.read_text() == "keep"
+    assert update_docker == []
+
+
+@pytest.mark.parametrize("args", [[], [""], ["one", "two"]])
+def test_init_usage(
+    update_docker: list[list[str]], args: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["apbdock", "init", "--help"])
+    apbdock.main()
+    monkeypatch.setattr(sys, "argv", ["apbdock", "init", *args])
+    with pytest.raises(SystemExit, match="init FOLDER"):
+        apbdock.main()
+    assert update_docker == []
 
 
 @pytest.mark.parametrize("argument", ["update", "--update"])
