@@ -1,28 +1,29 @@
 # Run on 39 with apbdock
 
-Connect from your Mac with `ssh -l "$USER" 39`. **Run everything below on 39.** Already cloned Studio? [Activate the environment](#activate-the-environment).
+Connect from your Mac with `ssh -l "$USER" 39`. **Run everything below on 39.** Already in `/scratch/apb-studio`? [Activate the environment](#activate-the-environment) from there.
 
 ## Install apbdock
 
-Once on 39, clone Studio and create the project environment with uv.
+One-time setup for the site owner. Keep the checkout and its environment separate from the shared data in `/scratch/apb-studio`.
 
 ```bash
-mkdir -p ~/projects
-cd ~/projects
-git clone --depth 1 https://github.com/anndata-omics-bridge/apb-studio.git
-cd apb-studio
+cd /scratch
+mkdir -m 700 apb-studio-cli
+git clone --depth 1 \
+  https://github.com/anndata-omics-bridge/apb-studio.git apb-studio-cli
+cd apb-studio-cli
 uv sync --frozen
+source .venv/bin/activate
 ```
 
 ## Activate the environment
 
-Run this in each new shell. `command -v` should show the project's `.venv/bin/apbdock`.
+In each new shell, activate the launcher from the data directory or anywhere else on 39.
 
 ```bash
-cd ~/projects/apb-studio
-source .venv/bin/activate
+source /scratch/apb-studio-cli/.venv/bin/activate
 command -v apbdock
-apbdock --help
+apbdock corpus workflows
 ```
 
 ## First image install
@@ -43,7 +44,7 @@ After the [GitHub build](https://github.com/anndata-omics-bridge/apb-studio/acti
 apbdock update
 ```
 
-To [update the launcher](docker-host.md#2-install-the-python-launcher-on-the-docker-host) as well, run `git pull --ff-only` and `uv sync --frozen` in the project directory.
+To [update the launcher](docker-host.md#2-install-the-python-launcher-on-the-docker-host) as well, run `git pull --ff-only` and `uv sync --frozen` in `/scratch/apb-studio-cli`.
 
 ## Test the installation
 

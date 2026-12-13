@@ -24,8 +24,7 @@ set -Ux STUDIO_HOST_ROOT /srv/apb-studio
 Each push to Studio's `main` builds the image on GitHub and publishes it to GHCR under the commit SHA, `main` and `latest`. Once the build finishes, update an existing installation on the Docker host.
 
 ```bash
-cd ~/projects/apb-studio
-source .venv/bin/activate
+source /scratch/apb-studio-cli/.venv/bin/activate
 apbdock update
 ```
 
@@ -51,7 +50,7 @@ Follow [Install apbdock](running.md#install-apbdock) on the host. Studio install
 To update the launcher itself on the host, pull the latest Studio commit and sync the environment.
 
 ```bash
-cd ~/projects/apb-studio
+cd /scratch/apb-studio-cli
 git pull --ff-only
 uv sync --frozen
 source .venv/bin/activate
