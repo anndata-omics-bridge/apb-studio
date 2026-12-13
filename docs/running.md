@@ -1,23 +1,33 @@
 # Run on 39 with apbdock
 
-Connect from your Mac with `ssh -l "$USER" 39`. **Run everything below on 39.** Already set up? [Update the image](#update-the-image) or [test it](#test-the-installation).
+Connect from your Mac with `ssh -l "$USER" 39`. **Run everything below on 39.** Already cloned Studio? [Activate the environment](#activate-the-environment).
 
 ## Install apbdock
 
-You need Git, Python 3.10+ and Docker access on the Linux ARM64 host.
+Once on 39, clone Studio and create the project environment with uv.
 
 ```bash
-git clone --depth 1 \
-  https://github.com/anndata-omics-bridge/apb-studio.git apb-studio-cli
-install -Dm700 apb-studio-cli/src/apb_studio/host/apbdock.py \
-  "$HOME/.local/bin/apbdock"
-export PATH="$HOME/.local/bin:$PATH"
+mkdir -p ~/projects
+cd ~/projects
+git clone --depth 1 https://github.com/anndata-omics-bridge/apb-studio.git
+cd apb-studio
+uv sync --frozen
+```
+
+## Activate the environment
+
+Run this in each new shell. `command -v` should show the project's `.venv/bin/apbdock`.
+
+```bash
+cd ~/projects/apb-studio
+source .venv/bin/activate
+command -v apbdock
 apbdock --help
 ```
 
 ## First image install
 
-The published site on 39 already uses `/scratch/apb-studio`. **Skip this step if your account is configured for that site.**
+**Skip `init` if you already use the published site on 39.** Its data lives in `/scratch/apb-studio`. You can [update the image](#update-the-image) or [test it](#test-the-installation).
 
 For a fresh installation, choose a new or empty data folder. `init` pulls the latest image from GitHub, installs Studio and remembers the folder.
 
@@ -32,6 +42,8 @@ After the [GitHub build](https://github.com/anndata-omics-bridge/apb-studio/acti
 ```bash
 apbdock update
 ```
+
+To [update the launcher](docker-host.md#2-install-the-python-launcher-on-the-docker-host) as well, run `git pull --ff-only` and `uv sync --frozen` in the project directory.
 
 ## Test the installation
 

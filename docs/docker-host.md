@@ -8,7 +8,7 @@ The host and folder below are examples; Studio names no host.
 
 - The GitHub CLI `gh`, logged in with the `workflow` scope and allowed to run the apb-studio repository's workflows
 - SSH access to the host, with your account in its Docker group
-- Python 3 and Docker on the host
+- Git, uv and Docker on the host
 - Set the SSH destination, Docker configuration directory and data folder on your workstation. For example, in fish
 
 ```fish
@@ -24,6 +24,8 @@ set -Ux STUDIO_HOST_ROOT /srv/apb-studio
 Each push to Studio's `main` builds the image on GitHub and publishes it to GHCR under the commit SHA, `main` and `latest`. Once the build finishes, update an existing installation on the Docker host.
 
 ```bash
+cd ~/projects/apb-studio
+source .venv/bin/activate
 apbdock update
 ```
 
@@ -44,14 +46,16 @@ uv run studio-host deploy
 
 ## 2. Install the Python launcher on the Docker host
 
-Follow [Install apbdock](running.md#install-apbdock) on the host. For the example above, select the same data folder with `apbdock init /srv/apb-studio`.
+Follow [Install apbdock](running.md#install-apbdock) on the host. Studio installs `apbdock` in its project environment. For the example above, select the same data folder with `apbdock init /srv/apb-studio`.
 
-To update the launcher itself, run these commands from the directory where you cloned Studio.
+To update the launcher itself on the host, pull the latest Studio commit and sync the environment.
 
 ```bash
-git -C apb-studio-cli pull --ff-only
-install -Dm700 apb-studio-cli/src/apb_studio/host/apbdock.py \
-  "$HOME/.local/bin/apbdock"
+cd ~/projects/apb-studio
+git pull --ff-only
+uv sync --frozen
+source .venv/bin/activate
+apbdock --help
 ```
 
 `apbdock` passes the command and arguments to `apb-studio:current`, mounts the configured folder at `/data` and runs as your user. Setting `STUDIO_HOST_ROOT` on the host overrides the saved folder.
