@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 
 _ENTRY_POINTS = {
+    "apbdock": "apb_studio.host.apbdock:main",
     "catalog": "apb_studio.catalog_viewer.cli:main",
     "corpus": "apb_studio.corpus.cli:main",
     "fixture": "apb_studio.proteobench_fixtures:main",

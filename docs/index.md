@@ -9,7 +9,8 @@ APB Studio runs the AnnData Proteomics Bridge on real proteomics datasets. The F
 - Find how result fields are named across software versions in the [Catalog viewer](https://apps-dev.bfabric.org/proteobridge/apb-catalog/); its address names the tab, set, level and slot shown, so a copied address or **Share view** opens that view, such as the [alphapepttools set](https://apps-dev.bfabric.org/proteobridge/apb-catalog/#tab=meanings&set=alphapepttools)
 - Open public records, including the mzTab and mzTab-M inventory, in [Zenodo datasets](datasets.md)
 
-## Run locally
+## Run Studio
 
+- [Run on 39 with `apbdock`](running.md) to download inputs, convert a corpus or refresh the published runs
 - Set up Studio and convert the routine fixtures in [Install and first run](install.md)
 - Choose a corpus and workflow, inspect the results, and troubleshoot failures in [Run and inspect corpora](corpora.md)

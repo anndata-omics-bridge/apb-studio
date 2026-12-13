@@ -34,34 +34,22 @@ uv run studio-host deploy
 
 ## 2. Install the Python launcher on the Docker host
 
-On the host, install [scripts/studio.py](https://github.com/anndata-omics-bridge/apb-studio/blob/main/scripts/studio.py) once. Use the same data folder as above and put `~/.local/bin` on your `PATH`.
+On the host, install [src/apb_studio/host/apbdock.py](https://github.com/anndata-omics-bridge/apb-studio/blob/main/src/apb_studio/host/apbdock.py) once. Use the same data folder as above and put `~/.local/bin` on your `PATH`.
 
 ```bash
 mkdir -p ~/.local/bin ~/.config/apb-studio
-curl -fsSL https://raw.githubusercontent.com/anndata-omics-bridge/apb-studio/main/scripts/studio.py \
-  -o ~/.local/bin/studio && chmod +x ~/.local/bin/studio
+curl -fsSL https://raw.githubusercontent.com/anndata-omics-bridge/apb-studio/main/src/apb_studio/host/apbdock.py \
+  -o ~/.local/bin/apbdock && chmod +x ~/.local/bin/apbdock
 printf '%s\n' /srv/apb-studio > ~/.config/apb-studio/host-root
 ```
 
-`studio` passes the command and arguments to `apb-studio:current`, mounts the configured folder at `/data` and runs as your user. Setting `STUDIO_HOST_ROOT` on the host overrides the saved folder.
+`apbdock` passes the command and arguments to `apb-studio:current`, mounts the configured folder at `/data` and runs as your user. Setting `STUDIO_HOST_ROOT` on the host overrides the saved folder.
 
 ## 3. Run Studio commands
 
-On the host, replace `uv run` with `studio`.
+See [Running Studio](running.md) for the commands to run one workflow or refresh all published runs. Each site run uses `--cores 20 --strict`.
 
-```bash
-studio corpus workflows
-studio fixture download routine
-studio corpus run routine export_qfeatures --cores 8
-```
-
-To download missing fixtures and run all entries in `SITE_RUNS` with `--cores 20 --strict`, run the following on the host. Each run replaces its previous results.
-
-```bash
-studio studio-host stage
-```
-
-From your workstation, `uv run studio-host stage` starts the same set in one container over one SSH connection. Use `studio-host exec` for individual commands.
+To start an individual command on the host from your workstation, use `studio-host exec`.
 
 ```bash
 uv run studio-host exec corpus run routine export_qfeatures --cores 8

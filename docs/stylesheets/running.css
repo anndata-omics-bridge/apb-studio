@@ -1,0 +1,62 @@
+/* Keep the commands selectable and the copy buttons usable at every screen width. */
+.apb-flow {
+  --line: #6786ad;
+  --step: #f1f6fc;
+  display: grid;
+  gap: 1.45rem;
+  margin: 1.25rem 0;
+}
+.apb-flow .apb-step {
+  position: relative;
+  padding: .52rem .65rem;
+  border: 1px solid #94adcb;
+  border-radius: .42rem;
+  color: #163654;
+  background: var(--step);
+  text-align: center;
+}
+.apb-flow > .apb-step {
+  justify-self: center;
+  width: min(21rem, 100%);
+}
+.apb-paths {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+.apb-flow .apb-step p, .apb-flow .apb-step .highlight {
+  margin: .2rem 0;
+}
+.apb-flow .apb-step .highlight {
+  text-align: left;
+  font-size: .73rem;
+}
+.apb-flow .apb-step pre > code {
+  padding: .55rem .35rem;
+  background: white;
+  border-radius: .22rem;
+}
+.apb-flow .apb-step > p > span {
+  color: #365f8b;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.apb-flow > .apb-step:last-child {
+  border-color: #84b9ac;
+  background: #eaf8f4;
+}
+.apb-paths::before, .apb-paths::after {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  content: '↓';
+  color: var(--line);
+  font-size: 1.08rem;
+  line-height: 1.45rem;
+}
+.apb-paths::before { bottom: 100%; }
+.apb-paths::after { top: 100%; }
+@media (max-width: 44rem) {
+  .apb-paths { grid-template-columns: minmax(0, 1fr); }
+}

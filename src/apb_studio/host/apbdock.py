@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Run a Studio command in the deployed Docker image.
 
-Usage: studio COMMAND [ARGUMENTS...]
+Usage: apbdock COMMAND [ARGUMENTS...]
 
-    studio corpus workflows
-    studio fixture download routine
-    studio corpus run routine convert --strict
-    studio studio-host stage
+    apbdock corpus workflows
+    apbdock fixture download routine
+    apbdock fixture download all
+    apbdock corpus run routine convert --strict
+    apbdock stage
 
-Use COMMAND --help for the command's own options.
+Run apbdock COMMAND --help for options. The stage shortcut runs all published site jobs.
 """
 
 import os
@@ -29,14 +30,15 @@ def _host_root() -> Path:
     return folder
 
 
-def main() -> None:
-    arguments = sys.argv[1:]
-    if not arguments or arguments[0] in ("-h", "--help"):
-        print(__doc__)
-        return
+def build_container_cmd(arguments: list[str], tty: bool) -> list[str]:
+    """Keep command arguments intact, including paths with spaces and tool options."""
+    if arguments[0] == "stage":
+        arguments = ["studio-host", *arguments]
+    elif arguments[:2] == ["corpus", "workflow"]:
+        arguments = ["corpus", "workflows", *arguments[2:]]
 
     command = ["docker", "run", "--rm", "--init", "--pull=never", "-i"]
-    if sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty():
+    if tty:
         command.append("-t")
     command.extend([
         "--user",
@@ -46,7 +48,16 @@ def main() -> None:
         "apb-studio:current",
         *arguments,
     ])
-    os.execvp("docker", command)
+    return command
+
+
+def main() -> None:
+    arguments = sys.argv[1:]
+    if not arguments or arguments[0] in ("-h", "--help"):
+        print(__doc__)
+        return
+    tty = sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()
+    os.execvp("docker", build_container_cmd(arguments, tty))
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ theme:
 nav:
   - Home: index.md
   - Install and first run: install.md
+  - Run on 39 with apbdock: running.md
   - Run and inspect corpora: corpora.md
   - Zenodo datasets: datasets.md
   - Maintainers:
@@ -25,7 +26,12 @@ nav:
       - Publish viewers and runs: publishing.md
       - Run Studio on a Docker host: docker-host.md
 
+extra_css:
+  - stylesheets/running.css
+
 markdown_extensions:
+  - md_in_html
+  - pymdownx.details
   - admonition
   - tables
   - pymdownx.highlight
