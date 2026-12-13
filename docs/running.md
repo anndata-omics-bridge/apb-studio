@@ -2,6 +2,16 @@
 
 Connect from the Mac with `ssh -l "$USER" 39`. **Run the commands below on 39.** [`apbdock`](docker-host.md#2-install-the-python-launcher-on-the-docker-host) starts Docker and mounts the Studio data folder.
 
+## Update the image
+
+Each push to Studio's `main` starts a [GitHub image build](https://github.com/anndata-omics-bridge/apb-studio/actions/workflows/image.yml). Once it succeeds, run this on 39.
+
+```bash
+apbdock update
+```
+
+`apbdock --update` does the same. Both install the latest published image and keep downloaded inputs and run results. Ordinary commands use that image until the next update.
+
 ## Download and convert
 
 Choose one path. **Routine** downloads a small selection. **All** downloads every configured ProteoBench and Zenodo dataset. A rerun replaces the selected results.
@@ -332,4 +342,4 @@ Choose individual commands below. `fixture download all` fetches every input. `c
 
 The workflow list includes two [local aggregation workflows](install.md#optional-workflow-tools). The image on 39 has the tools for the other 17 workflows.
 
-**Updating the image from the Mac** is a separate [deployment step](docker-host.md#1-deploy-after-every-pushed-change).
+If only a sibling repository changed, [trigger a build from the Mac](docker-host.md#1-deploy-the-image).

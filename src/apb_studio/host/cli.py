@@ -30,17 +30,12 @@ from loguru import logger
 
 from apb_studio.corpus.cli import VIEWER_WEB_ROOT
 from apb_studio.fixture_viewer.server import WEB_ROOT as FIXTURE_VIEWER_WEB_ROOT
+from apb_studio.host.apbdock import CURRENT, REGISTRY_IMAGE, REPOSITORY
 from apb_studio.proteobench_config import PACKAGED as PROTEOBENCH_CONFIG
 from apb_studio.settings import StudioSettings, save_settings
 from apb_studio.zenodo_fixtures import PACKAGED as ZENODO_CONFIG
 
-CURRENT = "apb-studio:current"
-"""The host's tag of the deployed image, which ``exec`` and ``stage`` run."""
-REPOSITORY = "anndata-omics-bridge/apb-studio"
-"""The GitHub repository whose workflow builds the image."""
 WORKFLOW = "image.yml"
-REGISTRY_IMAGE = f"ghcr.io/{REPOSITORY}"
-"""The private package the workflow pushes and the host pulls."""
 RUN_LOOKUPS = 30
 RUN_LOOKUP_SECONDS = 2
 """GitHub lists a dispatched run after a few seconds; ``deploy`` looks for it this often."""

@@ -1,11 +1,11 @@
 name: image
-run-name: image ${{ inputs.tag }}
+run-name: image ${{ inputs.tag || github.sha }}
 
-# Builds the Studio image for the Docker host from the main commits of Studio and its siblings
-# and pushes it to ghcr.io/anndata-omics-bridge/apb-studio. `studio-host
-# deploy` dispatches it with the image tag, finds the run by its name and pulls the image on
-# the host.
+# Pushes use the Studio commit as the tag. A workstation can also dispatch a
+# timestamped build to pick up changes to the sibling repositories.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
@@ -23,10 +23,12 @@ concurrency:
 
 jobs:
   image:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:
       - name: Check the tag
+        if: github.event_name == 'workflow_dispatch'
         env:
           TAG: ${{ inputs.tag }}
         run: '[[ "$TAG" =~ ^[0-9]{8}-[0-9]{6}$ ]]'
@@ -122,8 +124,9 @@ jobs:
           platforms: linux/arm64
           push: true
           tags: |
-            ghcr.io/anndata-omics-bridge/apb-studio:${{ inputs.tag }}
+            ghcr.io/anndata-omics-bridge/apb-studio:${{ inputs.tag || github.sha }}
             ghcr.io/anndata-omics-bridge/apb-studio:main
+            ghcr.io/anndata-omics-bridge/apb-studio:latest
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}

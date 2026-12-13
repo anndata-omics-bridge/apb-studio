@@ -19,7 +19,17 @@ set -Ux STUDIO_HOST_ROOT /srv/apb-studio
 
 `STUDIO_HOST` may also be an alias from your SSH config. Docker on your machine is not needed.
 
-## 1. Deploy, after every pushed change
+## 1. Deploy the image
+
+Each push to Studio's `main` builds the image on GitHub and publishes it to GHCR under the commit SHA, `main` and `latest`. Once the build finishes, update an existing installation on the Docker host.
+
+```bash
+apbdock update
+```
+
+The launcher checks the image's Studio revision labels, installs its viewers and configuration, and tags the installed image as `apb-studio:current`. If the image is already current, it skips installation. Updating starts no corpus jobs.
+
+For a first deployment or a change confined to a sibling repository, trigger a fresh build and deployment from the workstation.
 
 ```bash
 cd apb_studio

@@ -1,5 +1,6 @@
 """Run the same apbdock module as an installed entry point and as a standalone script."""
 
+import json
 import os
 import subprocess
 import sys
@@ -98,3 +99,89 @@ def test_standalone_preserves_streams_and_exit_status(host: Path) -> None:
     )
     assert result.returncode == 17
     assert result.stderr == "test\n"
+
+
+@pytest.fixture
+def update_docker(host: Path, monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
+    """Record the Docker calls, with a new candidate and an older current image."""
+    calls: list[list[str]] = []
+    monkeypatch.setattr(sys, "argv", ["apbdock", "update"])
+    monkeypatch.setenv("STUDIO_HOST_ROOT", str(host))
+
+    def run(command: list[str], check: bool) -> None:
+        assert check
+        calls.append(command)
+        if command[1] == os.getenv("TEST_FAIL_DOCKER"):
+            raise subprocess.CalledProcessError(42, command)
+
+    def output(command: list[str], text: bool = False) -> str:
+        calls.append(command)
+        if command[2] == "ls":
+            assert text
+            return os.getenv("TEST_CURRENT_IMAGE", "sha256:old") + "\n"
+        assert command[2] == "inspect"
+        labels = {
+            "org.opencontainers.image.revision": "a" * 40,
+            "io.anndata-omics-bridge.revision.apb_studio": os.getenv("TEST_REVISION", "a" * 40),
+        }
+        return json.dumps([{"Id": "sha256:new", "Config": {"Labels": labels}}])
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(subprocess, "check_output", output)
+    return calls
+
+
+@pytest.mark.parametrize("argument", ["update", "--update"])
+def test_update_activates_only_the_inspected_image(
+    update_docker: list[list[str]], argument: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["apbdock", argument])
+    apbdock.main()
+    latest = "ghcr.io/anndata-omics-bridge/apb-studio:latest"
+    assert update_docker == [
+        ["docker", "pull", latest],
+        ["docker", "image", "inspect", latest],
+        ["docker", "image", "ls", "--quiet", "--no-trunc", "apb-studio:current"],
+        apbdock.build_container_cmd(["studio-host", "install"], tty=False, image="sha256:new"),
+        ["docker", "tag", "sha256:new", "apb-studio:current"],
+    ]
+
+
+def test_update_skips_reinstall_when_current(
+    update_docker: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TEST_CURRENT_IMAGE", "sha256:new")
+    apbdock.main()
+    assert [call[1] for call in update_docker] == ["pull", "image", "image"]
+
+
+def test_update_rejects_inconsistent_revisions(
+    update_docker: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TEST_REVISION", "b" * 40)
+    with pytest.raises(SystemExit, match="inconsistent"):
+        apbdock.main()
+    assert [call[1] for call in update_docker] == ["pull", "image"]
+
+
+@pytest.mark.parametrize("failure", ["pull", "run"])
+def test_update_failure_keeps_current_tag(
+    update_docker: list[list[str]], failure: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TEST_FAIL_DOCKER", failure)
+    with pytest.raises(SystemExit) as exc:
+        apbdock.main()
+    assert exc.value.code == 42
+    assert update_docker[-1][1] == failure
+    assert not any(call[1] == "tag" for call in update_docker)
+
+
+def test_update_help_and_bad_arguments_do_not_pull(
+    update_docker: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["apbdock", "update", "--help"])
+    apbdock.main()
+    monkeypatch.setattr(sys, "argv", ["apbdock", "update", "unexpected"])
+    with pytest.raises(SystemExit, match="Usage"):
+        apbdock.main()
+    assert update_docker == []
