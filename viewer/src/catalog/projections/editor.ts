@@ -24,9 +24,7 @@ export interface Schema {
   descriptions: Record<string, string>
 }
 
-/** Something a cell lacks or breaks. `broken`: a repeated primary key or an empty primary-key
- * cell; the tables would not load. `incomplete`: an empty required cell that describes, or a basis
- * not yet saying what the value means; they load, but say too little. */
+/** A missing or repeated primary key is broken. A missing required description is incomplete. */
 export interface Problem { table: string; id: number; column: string; message: string; level: 'broken' | 'incomplete' }
 
 /** A file of a saved zip. */
@@ -35,8 +33,7 @@ export interface DraftFile { name: string; text: string }
 /** The tables written from APB2's rules, shown but never edited. */
 export const READ_ONLY = ['versions']
 
-/** The columns one APB2 rule level writes, from the rules bundle's levels.json, and for each
- * name, as `<layer or table>/<column>`, the vendor column it is read from and the rule's note on it. */
+/** The output names one APB2 rule level declares in the rules bundle. */
 export interface RuleColumns {
   software: string
   pattern: string
@@ -44,7 +41,6 @@ export interface RuleColumns {
   layers: string[]
   obs: string[]
   var: string[]
-  details: Record<string, { source: string; note: string }>
 }
 
 /** Every rule level's columns: its layers, and its obs and var columns with their key columns. */
@@ -56,37 +52,15 @@ export function parseRuleLevels (bundle: unknown): RuleColumns[] {
     const columns = isRecord(declared.columns) ? declared.columns : {}
     const axis = isRecord(declared.axis) ? declared.axis : {}
     const measurements = isRecord(declared.measurements) ? declared.measurements : {}
-    const details: Record<string, { source: string; note: string }> = {}
-    const described = (list: unknown, name: (column: string) => string): void => {
-      for (const item of (Array.isArray(list) ? list : []).filter(isRecord)) {
-        details[name(String(item.name))] = {
-          source: typeof item.source === 'string' ? item.source : '',
-          note: typeof item.note === 'string' ? item.note : ''
-        }
-      }
-    }
-    described(measurements.layers, layer => `${layer}/-`)
-    described(columns.obs, column => `-/${column}`)
-    described(columns.var, column => `-/${column}`)
     return {
       software: String(declared.software_name),
       pattern: String(declared.software_version_pattern),
       level: String(declared.quantification_level),
       layers: named(measurements.layers),
       obs: [...names(axis.obs_keys), ...named(columns.obs)],
-      var: [...names(axis.var_keys), ...named(columns.var)],
-      details
+      var: [...names(axis.var_keys), ...named(columns.var)]
     }
   }))
-}
-
-/** The start of a basis for a field read from a vendor column: the column and the rule's note,
- * ending in `:`, where the reviewer adds what the value means; empty for a column read by a
- * pattern, as wide tables' per-run columns are, with no note either. */
-export function basisStart (detail: { source: string; note: string }): string {
-  const source = detail.source.startsWith('^') ? '' : detail.source
-  const text = [source, detail.note === '' ? '' : `(${detail.note})`].filter(part => part !== '').join(' ')
-  return text === '' ? '' : `${text}:`
 }
 
 // A location is `<level>/<slot>`; `*` is every level, which app and annotation fields use.
@@ -175,15 +149,10 @@ export class CatalogDraft {
     return row
   }
 
-  /** Change one cell; a fields.csv row naming a field with an empty basis gets the start of one
-   * from the rule. */
+  /** Only an explicit edit changes a mapping note. */
   update (table: string, id: number, column: string, value: string): void {
     const row = this.row(table, id)
     row.cells[column] = value
-    if (table === 'fields' && column === 'name' && (row.cells.basis ?? '') === '') {
-      const detail = this.#declared(row.cells).map(rule => rule.details[value]).find(found => found !== undefined)
-      if (detail !== undefined) row.cells.basis = basisStart(detail)
-    }
     this.edited = true
   }
 
@@ -220,13 +189,6 @@ export class CatalogDraft {
     }
     if (column === 'requirement') return REQUIREMENTS
     if (table === 'fields' && column === 'name') return this.#names(cells)
-    if (table === 'fields' && column === 'evidence_url') {
-      const source = (cells.source ?? '').split('/')[0] ?? ''
-      return sortText(this.rows('fields')
-        .filter(row => source === '' || (row.cells.source ?? '').split('/')[0] === source)
-        .map(row => row.cells.evidence_url ?? '')
-        .filter(url => url !== ''))
-    }
     if (column === 'source') {
       const labels = this.rows('versions').flatMap(row => [`${row.cells.software ?? ''}/${row.cells.version ?? ''}`, `${row.cells.software ?? ''}/*`])
       const producers = this.rows('sets', cells.set ?? '').map(row => row.cells.producer ?? '').filter(producer => producer !== '').map(producer => `${producer}/*`)
@@ -267,9 +229,6 @@ export class CatalogDraft {
         const key = JSON.stringify(schema.primaryKey.map(column => row.cells[column] ?? ''))
         if (schema.primaryKey.length > 0 && seen.has(key)) found(schema.primaryKey[0] ?? '', `repeats the primary key ${schema.primaryKey.join(', ')} of another row`)
         seen.add(key)
-        if (schema.name === 'fields' && (row.cells.basis ?? '').trim().endsWith(':')) {
-          found('basis', 'basis says where the value is read from; add what it means after the colon', 'incomplete')
-        }
         for (const column of schema.required) {
           if ((row.cells[column] ?? '') !== '') continue
           const keyed = schema.primaryKey.includes(column)

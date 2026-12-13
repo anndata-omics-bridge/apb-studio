@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { basisStart, CatalogDraft, csvText, parseRuleLevels, parseSchemas, zipFiles } from '../../viewer/src/catalog/projections/editor.ts'
+import { CatalogDraft, csvText, parseRuleLevels, parseSchemas, zipFiles } from '../../viewer/src/catalog/projections/editor.ts'
 
 // The catalog's five tables in the shape of apb-catalog's schema.sql, cut down to what the editor
 // reads: columns, NOT NULL, primary keys, and the lines it leaves to apb-catalog.
@@ -19,6 +19,7 @@ CREATE TABLE keys (
     "set"        TEXT NOT NULL REFERENCES sets,  -- The set.
     "key"        TEXT NOT NULL,                  -- The name callers ask by.
     definition   TEXT NOT NULL,                  -- What the key means, in words.
+    evidence_url TEXT,                           -- Consumer reference.
     PRIMARY KEY ("set", "key")
 ) STRICT;
 
@@ -40,8 +41,7 @@ CREATE TABLE fields (
     location     TEXT NOT NULL,  -- Where in the result.
     name         TEXT NOT NULL,  -- The field's name.
     "key"        TEXT NOT NULL,  -- The key the field answers.
-    basis        TEXT NOT NULL,  -- Why the reviewer assigned this key.
-    evidence_url TEXT,           -- Where the basis can be checked.
+    basis        TEXT,           -- Optional mapping note.
     PRIMARY KEY ("set", source, location, name, "key"),
     FOREIGN KEY ("set", "key", location) REFERENCES key_locations
 ) STRICT;
@@ -74,7 +74,7 @@ function draft () {
       { set: 'abundance', key: 'ibaq', location: 'protein/layers', requirement: '' },
       { set: 'rt', key: 'retention_time', location: 'peptidoform_ion/layers', requirement: 'required' }
     ]],
-    ['fields', [{ set: 'abundance', source: 'DIA-NN/*', location: 'peptidoform_ion/layers', name: 'Precursor_Quantity/-', key: 'intensity', basis: 'DIA-NN: "Quantity", non-normalised', evidence_url: '' }]],
+    ['fields', [{ set: 'abundance', source: 'DIA-NN/*', location: 'peptidoform_ion/layers', name: 'Precursor_Quantity/-', key: 'intensity', basis: '' }]],
     ['versions', [{ software: 'DIA-NN', version: '2.x', software_version_pattern: '^2\\.' }]]
   ]))
 }
@@ -123,7 +123,7 @@ test('saving writes CSV as Python writes it, and one set only its rows of the ta
   const catalog = draft()
   assert.equal(csvText(['a', 'b'], [{ a: 'x,y', b: 'say "hi"' }]), 'a,b\n"x,y","say ""hi"""\n')
   assert.deepEqual(catalog.files('rt').map(file => file.name), ['sets.csv', 'keys.csv', 'key_locations.csv', 'fields.csv'])
-  assert.equal(catalog.files('rt').find(file => file.name === 'keys.csv').text, 'set,key,definition\nrt,retention_time,Where it eluted.\n')
+  assert.equal(catalog.files('rt').find(file => file.name === 'keys.csv').text, 'set,key,definition,evidence_url\nrt,retention_time,Where it eluted.,\n')
   assert.equal(catalog.files().length, 5)
 })
 
@@ -152,7 +152,7 @@ test('an empty required description is incomplete; an empty primary-key cell is 
   assert.deepEqual(catalog.states(), { sets: 'broken', keys: 'incomplete', key_locations: 'broken', fields: 'complete', versions: 'complete' })
 })
 
-// The rules bundle's DIA-NN 2 protein level: what the name dropdown and the basis read.
+// The rules bundle's DIA-NN 2 protein level: what the name dropdown reads.
 const RULES = {
   levels: [{
     rule: 'diann/v2/rules.json',
@@ -179,22 +179,26 @@ test('a fields row names what APB2 writes there', () => {
   for (const [column, value] of Object.entries({ source: 'DIA-NN/2.x', location: 'protein/layers', name: 'PG_MaxLFQ/-', key: 'intensity' })) {
     catalog.update('fields', row.id, column, value)
   }
-  assert.equal(row.cells.basis, 'PG.MaxLFQ:')
-  catalog.update('fields', row.id, 'basis', 'PG.MaxLFQ: the protein group MaxLFQ quantity.')
+  assert.equal(row.cells.basis, '')
   assert.deepEqual(catalog.problems(), [])
 })
 
-test('naming a field starts its basis from the rule, which stays incomplete until it says what the value means', () => {
+test('the editor keeps consumer links on keys and never copies rule notes to fields', () => {
   const catalog = draft()
   catalog.rules = parseRuleLevels(RULES)
-  catalog.update('fields', catalog.rows('fields')[0].id, 'evidence_url', 'https://github.com/vdemichev/DiaNN')
+  const key = catalog.rows('keys')[0]
+  catalog.update('keys', key.id, 'evidence_url', 'https://example.org/consumer')
   const row = catalog.add('fields', 'abundance')
   for (const [column, value] of Object.entries({ source: 'DIA-NN/2.x', location: 'protein/layers', name: 'PG_Q_Value/-' })) catalog.update('fields', row.id, column, value)
-  assert.equal(row.cells.basis, 'PG.Q.Value (Run-specific):')
-  assert.deepEqual(catalog.problems().filter(problem => problem.column === 'basis').map(problem => problem.level), ['incomplete'])
-  catalog.update('fields', row.id, 'basis', 'PG.Q.Value (Run-specific): the protein group q-value in its run.')
+  assert.equal(row.cells.basis, '')
   assert.deepEqual(catalog.problems().filter(problem => problem.column === 'basis'), [])
-  assert.deepEqual(catalog.choices('fields', { source: 'DIA-NN/2.x' }, 'evidence_url'), ['https://github.com/vdemichev/DiaNN'])
-  assert.deepEqual(catalog.choices('fields', { source: 'MaxQuant/*' }, 'evidence_url'), [])
-  assert.equal(basisStart({ source: '^(?P<sample>.+)$', note: '' }), '')
+  catalog.update('fields', row.id, 'basis', 'Mapping exception')
+  catalog.update('fields', row.id, 'name', 'PG_MaxLFQ/-')
+  assert.equal(row.cells.basis, 'Mapping exception')
+  const files = catalog.files('abundance')
+  assert.ok(files.find(file => file.name === 'keys.csv').text.includes('https://example.org/consumer'))
+  const fields = files.find(file => file.name === 'fields.csv').text
+  assert.ok(fields.startsWith('set,source,location,name,key,basis\n'))
+  assert.ok(fields.includes('Mapping exception'))
+  assert.ok(!fields.includes('https://'))
 })

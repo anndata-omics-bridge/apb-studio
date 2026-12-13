@@ -196,3 +196,20 @@ test('a level shows the columns that rule a table out, and a table without them 
   assert.equal(settings.forbidden_columns, 'charge')
   assert.ok(!levelRows(RULES, ofLevel(LEVELS, 'peptidoform_ion')).columns.includes('forbidden_columns'))
 })
+
+test('rule columns and layers retain their own source links and notes', () => {
+  const level = structuredClone(LEVELS[0])
+  const rule = level.declarations[0].declaration
+  const urls = ['https://example.org/doc#L1', 'https://example.org/doc#L2']
+  rule.measurements.layers[0].evidence_urls = urls
+  rule.columns.var[0].evidence_urls = [urls[0]]
+  rule.columns.var[0].note = 'Across runs'
+  const page = levelPage(level)
+  const table = id => page.find(section => section.id === id).tables[0]
+  assert.deepEqual(table('layers').rows[0].evidence_urls, urls)
+  assert.deepEqual(table('var').rows[0].evidence_urls, [urls[0]])
+  assert.equal(table('var').rows[0].note, 'Across runs')
+  for (const id of ['layers', 'var']) {
+    assert.ok(table(id).legend.some(field => field.name === 'evidence_urls'))
+  }
+})

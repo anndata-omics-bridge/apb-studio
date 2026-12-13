@@ -10,8 +10,8 @@ const COMBINE_CHARGE_STATES = [true, false, null]
 // Shown in their own tables, or by the rule list and level buttons, not as settings.
 const OWN_TABLES = new Set(['columns', 'modification_map', 'measurements.layers', 'schema_version', 'file_version', 'software_name', 'software_version_pattern', 'quantification_level'])
 
-export const LAYER_COLUMNS = ['name', 'primary', 'source', 'version', 'roles', 'type', 'encoding_mode', 'required', 'missing_values', 'missing_tokens', 'categories', 'value_pattern', 'note']
-export const COLUMN_COLUMNS = ['name', 'source', 'version', 'inputs', 'how', 'type', 'required', 'roles', 'per_feature', 'separator', 'missing_tokens', 'note']
+export const LAYER_COLUMNS = ['name', 'primary', 'source', 'version', 'roles', 'type', 'encoding_mode', 'required', 'missing_values', 'missing_tokens', 'categories', 'value_pattern', 'note', 'evidence_urls']
+export const COLUMN_COLUMNS = ['name', 'source', 'version', 'inputs', 'how', 'type', 'required', 'roles', 'per_feature', 'separator', 'missing_tokens', 'note', 'evidence_urls']
 
 export const LAYER_FIELDS: Field[] = [
   { name: 'name', description: 'The layer\'s name in the APB result.' },
@@ -26,7 +26,8 @@ export const LAYER_FIELDS: Field[] = [
   { name: 'missing_tokens', description: 'Texts that become missing, such as NA or -.' },
   { name: 'categories', description: 'For a factor layer, each category and its integer code.' },
   { name: 'value_pattern', description: 'A pattern that extracts the value from each cell.' },
-  { name: 'note', description: 'Why the rule declares the entry as it does.' }
+  { name: 'note', description: 'How to interpret the vendor value, its units or its placement.' },
+  { name: 'evidence_urls', description: 'Vendor documentation, source code or publications for this entry.' }
 ]
 
 export const COLUMN_FIELDS: Field[] = [
@@ -41,7 +42,8 @@ export const COLUMN_FIELDS: Field[] = [
   { name: 'per_feature', description: 'How a feature\'s repeated rows become one value: first keeps the first nonblank value, min or max the smallest or largest number, best_row the row the level\'s rank_rows keeps.' },
   { name: 'separator', description: 'The separator that splits a list column.' },
   { name: 'missing_tokens', description: 'Text the tool writes for a missing value, such as NaN, read as missing.' },
-  { name: 'note', description: 'Why the rule declares the entry as it does.' }
+  { name: 'note', description: 'How to interpret the vendor value, its units or its placement.' },
+  { name: 'evidence_urls', description: 'Vendor documentation, source code or publications for this entry.' }
 ]
 
 const SUMMARY_FIELDS: Field[] = [

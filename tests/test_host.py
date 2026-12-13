@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,11 @@ def test_host_commands_need_the_host_from_the_environment(
 
     with pytest.raises(SystemExit, match="Set STUDIO_HOST"):
         cli._ssh("docker load")
+
+
+def test_image_tags_omit_untagged_images_and_empty_lines() -> None:
+    listing = [sys.executable, "-c", "print('current\\n<none>\\n\\n20261201-000000')"]
+    assert cli._tags(listing) == ["current", "20261201-000000"]
 
 
 def test_deploy_builds_on_github_then_pulls_installs_and_tags_on_the_host(

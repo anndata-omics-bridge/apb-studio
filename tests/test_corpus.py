@@ -2103,6 +2103,15 @@ def test_prolfquabenchmark_exports_the_target_fasta_and_annotation_its_row_names
     with pytest.raises(ValueError, match="No workflow row"):
         prolfquabenchmark_steps(elsewhere)
 
+    with pytest.raises(ValueError, match="workflow_prolfquabenchmark.csv is required"):
+        prolfquabenchmark_steps(context.model_copy(update={"workflow_table": None}))
+    table.write_text(
+        "dataset,target,fasta,annotation\nRepo/vendor,prolfqua-protein,fasta/hye.fasta,\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="each filled"):
+        prolfquabenchmark_steps(context)
+
 
 def test_prolfquabenchmark_table_covers_the_prolfquabenchmark_corpus() -> None:
     table = REPOSITORY / "workflow_tables" / "workflow_prolfquabenchmark.csv"

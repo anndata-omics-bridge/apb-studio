@@ -1,4 +1,4 @@
-import type { ColumnDefinition, Options, Tabulator } from '../../shared/tabulator.js'
+import type { CellComponent, ColumnDefinition, Options, Tabulator } from '../../shared/tabulator.js'
 import { TabulatorFull } from '../../shared/tabulator.js'
 import { cellText } from '../projections/tables.js'
 import type { Column, Row, TableView } from '../types.js'
@@ -17,7 +17,27 @@ const DEFAULTS: Options = {
   columnDefaults: { headerHozAlign: 'left', resizable: true }
 }
 
-function definition (column: Column): ColumnDefinition {
+// Use the original list, keeping both anchors when one source documents several cases.
+function references (rows: Row[], cell: CellComponent): HTMLElement {
+  const links = document.createElement('span')
+  const urls = rows[Number(cell.getRow().getIndex())]?.evidence_urls
+  if (!Array.isArray(urls)) return links
+  for (const url of urls) {
+    if (typeof url !== 'string' || !/^https?:\/\/\S+$/.test(url)) continue
+    const link = document.createElement('a')
+    link.href = url
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.title = url
+    link.textContent = link.hostname + link.hash
+    link.addEventListener('click', event => event.stopPropagation())
+    if (links.childElementCount) links.append(' · ')
+    links.append(link)
+  }
+  return links
+}
+
+function definition (column: Column, rows: Row[]): ColumnDefinition {
   return {
     title: column.title,
     field: column.field,
@@ -25,6 +45,7 @@ function definition (column: Column): ColumnDefinition {
     // Patterns and notes run long; a cell shows their start and its hover the whole text.
     maxWidth: 360,
     tooltip: true,
+    ...(column.field === 'evidence_urls' ? { formatter: (cell: CellComponent) => references(rows, cell) } : {}),
     ...(column.tooltip ? { headerTooltip: column.tooltip } : {}),
     ...(column.filter === 'list'
       ? { headerFilter: 'list', headerFilterParams: { valuesLookup: 'all', clearable: true } }
@@ -79,7 +100,7 @@ export async function mountTable (host: HTMLElement, view: TableView, select?: (
         }
       }
     : {}
-  const table = new TabulatorFull(body, { ...DEFAULTS, ...focusable, index: ROW, data, columns: view.columns.map(definition) })
+  const table = new TabulatorFull(body, { ...DEFAULTS, ...focusable, index: ROW, data, columns: view.columns.map(column => definition(column, view.rows)) })
   await new Promise<void>(resolve => table.on('tableBuilt', resolve))
   if (select) {
     table.on('rowClick', (_event, tableRow) => {
@@ -89,6 +110,7 @@ export async function mountTable (host: HTMLElement, view: TableView, select?: (
     })
     body.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || !(event.target instanceof HTMLElement)) return
+      if (event.target.closest('a')) return
       const row = view.rows[Number(event.target.closest<HTMLElement>('.tabulator-row')?.dataset.row)]
       if (!row) return
       event.preventDefault()
