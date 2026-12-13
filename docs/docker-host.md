@@ -8,14 +8,8 @@ The host and folder below are examples; Studio names no host.
 
 - The GitHub CLI `gh`, logged in with the `workflow` scope and allowed to run the apb-studio repository's workflows
 - SSH access to the host, with your account in its Docker group
-- On the host, a Docker login to `ghcr.io` with a classic token holding only `read:packages`, in a folder of its own outside the host folder below:
-
-```bash
-mkdir -m 700 /srv/docker-login
-DOCKER_CONFIG=/srv/docker-login docker login ghcr.io -u <github user>
-```
-
-- The host's SSH destination, that login folder and the host folder in three environment variables, for example in fish:
+- Python 3 and Docker on the host
+- Set the SSH destination, Docker configuration directory and data folder on your workstation. For example, in fish
 
 ```fish
 set -Ux STUDIO_HOST user@docker-host
@@ -32,40 +26,42 @@ cd apb_studio
 uv run studio-host deploy
 ```
 
-- Runs the apb-studio workflow `image.yml` and waits for it: it builds the image for linux/arm64 from the `main` commits of Studio and its siblings and pushes it to the private package `ghcr.io/anndata-omics-bridge/apb-studio`, about 7.5 GB. A change reaches the host only once it is pushed
+- Runs the apb-studio workflow `image.yml` and waits for it to build the linux/arm64 image from the pushed `main` commits of Studio and its siblings and publish it to `ghcr.io/anndata-omics-bridge/apb-studio`
 - Pulls the image on the host
 - Writes the corpus viewer, the fixture viewer, corpus files, workflow tables and settings into `STUDIO_HOST_ROOT`
 - Tags the new image `apb-studio:current` and removes older Studio images on the host
 - The image records the nine source revisions in its labels. The two optional aggregation workflows require a separate [local installation](install.md).
 
-## 2. Run everything the site shows on the Docker host
+## 2. Install the Python launcher on the Docker host
 
-Start a shell in the deployed image on the host. Use the host folder you configured above.
-
-```bash
-docker run --rm --init -it --user "$(id -u):$(id -g)" \
-  -v /srv/apb-studio:/data apb-studio:current bash
-```
-
-Run the same command inside the image or from your configured workstation.
+On the host, install [scripts/studio.py](https://github.com/anndata-omics-bridge/apb-studio/blob/main/scripts/studio.py) once. Use the same data folder as above and put `~/.local/bin` on your `PATH`.
 
 ```bash
-uv run studio-host stage
+mkdir -p ~/.local/bin ~/.config/apb-studio
+curl -fsSL https://raw.githubusercontent.com/anndata-omics-bridge/apb-studio/main/scripts/studio.py \
+  -o ~/.local/bin/studio && chmod +x ~/.local/bin/studio
+printf '%s\n' /srv/apb-studio > ~/.config/apb-studio/host-root
 ```
 
-Inside the image, Studio downloads missing fixtures and starts all entries in `SITE_RUNS` with `--cores 20 --strict`. Each run replaces its previous results. From a workstation, Studio opens one SSH connection and runs that same command in one container on the host.
+`studio` passes the command and arguments to `apb-studio:current`, mounts the configured folder at `/data` and runs as your user. Setting `STUDIO_HOST_ROOT` on the host overrides the saved folder.
 
-## 3. Run one command
+## 3. Run Studio commands
 
-Inside the image, use the usual Studio commands. The installed commands also work without `uv run`.
+On the host, replace `uv run` with `studio`.
 
 ```bash
-uv run corpus configure
-uv run fixture download routine
-uv run corpus run routine export_qfeatures --cores 8
+studio corpus workflows
+studio fixture download routine
+studio corpus run routine export_qfeatures --cores 8
 ```
 
-From your workstation, use `studio-host exec` to run one command on the host.
+To download missing fixtures and run all entries in `SITE_RUNS` with `--cores 20 --strict`, run the following on the host. Each run replaces its previous results.
+
+```bash
+studio studio-host stage
+```
+
+From your workstation, `uv run studio-host stage` starts the same set in one container over one SSH connection. Use `studio-host exec` for individual commands.
 
 ```bash
 uv run studio-host exec corpus run routine export_qfeatures --cores 8
