@@ -36,22 +36,36 @@ uv run studio-host deploy
 - Pulls the image on the host
 - Writes the corpus viewer, the fixture viewer, corpus files, workflow tables and settings into `STUDIO_HOST_ROOT`
 - Tags the new image `apb-studio:current` and removes older Studio images on the host
-- The package stays private, so the private apb-aggregate stays private; each image records the commit of every repository it was built from in its labels
+- The image records the nine source revisions in its labels. The two optional aggregation workflows require a separate [local installation](install.md).
 
-## 2. Run everything the site shows
+## 2. Run everything the site shows on the Docker host
+
+Start a shell in the deployed image on the host. Use the host folder you configured above.
 
 ```bash
-caffeinate -dimsu uv run studio-host stage
+docker run --rm --init -it --user "$(id -u):$(id -g)" \
+  -v /srv/apb-studio:/data apb-studio:current bash
 ```
 
-- Downloads each corpus the site uses into the host's fixture store; stored files are skipped and interrupted downloads resume
-- Then starts every site run at once, each with `--cores 20 --strict`. The list is `SITE_RUNS` in `apb_studio/host/cli.py`
-- Every run replaces its previous results
-- Takes hours: `proteobench` scores every ProteoBench submission. The loop runs on your machine, so keep it awake (`caffeinate` on macOS)
+Run the same command inside the image or from your configured workstation.
+
+```bash
+uv run studio-host stage
+```
+
+Inside the image, Studio downloads missing fixtures and starts all entries in `SITE_RUNS` with `--cores 20 --strict`. Each run replaces its previous results. From a workstation, Studio opens one SSH connection and runs that same command in one container on the host.
 
 ## 3. Run one command
 
-`studio-host exec` runs any `corpus` or `fixture` command in `apb-studio:current` on the host:
+Inside the image, use the usual Studio commands. The installed commands also work without `uv run`.
+
+```bash
+uv run corpus configure
+uv run fixture download routine
+uv run corpus run routine export_qfeatures --cores 8
+```
+
+From your workstation, use `studio-host exec` to run one command on the host.
 
 ```bash
 uv run studio-host exec corpus run routine export_qfeatures --cores 8

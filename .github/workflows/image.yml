@@ -2,9 +2,9 @@ name: image
 run-name: image ${{ inputs.tag }}
 
 # Builds the Studio image for the Docker host from the main commits of Studio and its siblings
-# and pushes it to the private package ghcr.io/anndata-omics-bridge/apb-studio. `studio-host
+# and pushes it to ghcr.io/anndata-omics-bridge/apb-studio. `studio-host
 # deploy` dispatches it with the image tag, finds the run by its name and pulls the image on
-# the host. The package must stay private: the image holds the private apb-aggregate.
+# the host.
 on:
   workflow_dispatch:
     inputs:
@@ -95,22 +95,13 @@ jobs:
           path: prozor
           persist-credentials: false
 
-      # Private: a fine-grained token with read access to this repository only.
-      - name: Checkout apb-aggregate
-        uses: actions/checkout@v7
-        with:
-          repository: anndata-omics-bridge/apb-aggregate
-          path: apb-aggregate
-          token: ${{ secrets.APB_AGGREGATE_TOKEN }}
-          persist-credentials: false
-
       - name: Record each checkout's commit
         id: revisions
         run: |
           {
             echo "labels<<EOF"
             for folder in apb_studio apb2 apb-export apb-catalog apb-fasta apb-pmultiqc \
-                apb-proteobench protein_fasta prozor apb-aggregate; do
+                apb-proteobench protein_fasta prozor; do
               echo "io.anndata-omics-bridge.revision.${folder}=$(git -C "$folder" rev-parse HEAD)"
             done
             echo "EOF"

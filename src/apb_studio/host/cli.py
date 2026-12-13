@@ -103,6 +103,11 @@ def _ssh(command: str) -> list[str]:
     return ["ssh", _setting("STUDIO_HOST"), command]
 
 
+def _in_image() -> bool:
+    """The Studio image sets this for commands running against the mounted data folder."""
+    return os.environ.get("APB_STUDIO_IN_IMAGE") == "1"
+
+
 def _docker_run(image: str, arguments: list[str]) -> str:
     """A shell line on the host running ``arguments`` in ``image`` as the logged-in user."""
     return " ".join([
@@ -173,23 +178,27 @@ def exec_(
     ],
     /,
 ) -> None:
-    """Run a Studio command on the host, in the deployed image, against the host folder."""
-    _run(_ssh(_docker_run(CURRENT, arguments)))
+    """Run a Studio command in the deployed image, directly when already inside it."""
+    _run(arguments if _in_image() else _ssh(_docker_run(CURRENT, arguments)))
 
 
 @app.command
 def stage() -> None:
-    """Download each corpus the site shows on the host, then run every site run there at once.
+    """Download the site's corpora and start all site runs together in one Studio container.
 
     The runs are independent, each its own Snakemake process and run folder, so a slow run
     holds up no other. A failed dataset is a report; a failed command fails the stage once
     every run has ended.
     """
+    if not _in_image():
+        exec_(["studio-host", "stage"])
+        return
+
     for corpus in dict.fromkeys(run[0] for run in SITE_RUNS):
-        exec_(["fixture", "download", corpus])
+        _run(["fixture", "download", corpus])
     with ThreadPoolExecutor(max_workers=len(SITE_RUNS)) as pool:
         futures = {
-            pool.submit(exec_, ["corpus", "run", *run, "--cores", STAGE_CORES, "--strict"]): run
+            pool.submit(_run, ["corpus", "run", *run, "--cores", STAGE_CORES, "--strict"]): run
             for run in SITE_RUNS
         }
     failed = [" ".join(run) for future, run in futures.items() if future.exception()]

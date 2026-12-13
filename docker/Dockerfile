@@ -1,10 +1,10 @@
-# APB Studio with every tool its workflows declare, for a linux/arm64 Docker host.
+# APB Studio with the tools its site runs use, for a linux/arm64 Docker host.
 #
 # Built by the workflow .github/workflows/image.yml, which `studio-host deploy` runs, with the
 # anndata_bridge workspace as context, so the sibling packages Studio and the tools name as path
 # sources sit beside it as in the workspace. Dockerfile.dockerignore admits only their packaging
 # files and src/, plus Studio's corpus files and workflow tables, which `studio-host deploy`
-# places in the host folder. apb-aggregate is private: so is the package the image is pushed to.
+# places in the host folder.
 FROM ghcr.io/astral-sh/uv:0.12.17-python3.13-trixie-slim
 
 ENV UV_COMPILE_BYTECODE=1 \
@@ -28,10 +28,12 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-edi
 # Each tool in its own environment, as `uv tool install` gives them on a workstation.
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv tool install /src/apb-export \
-    && uv tool install /src/apb-pmultiqc \
-    && uv tool install /src/apb-aggregate
+    && uv tool install /src/apb-pmultiqc
 
 # Runs as the host user; settings and every root live in the mounted host folder.
 ENV HOME=/tmp \
+    APB_STUDIO_IN_IMAGE=1 \
+    VIRTUAL_ENV=/opt/studio \
+    UV_CACHE_DIR=/tmp/uv-cache \
     XDG_CONFIG_HOME=/data/config
 WORKDIR /data

@@ -160,11 +160,37 @@ def test_install_replaces_deployed_files_and_keeps_runs_and_fixtures(
     assert settings["output_root"] == str(root / "apb_outputs")
 
 
+def test_stage_from_workstation_starts_one_container(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("APB_STUDIO_IN_IMAGE", raising=False)
+    monkeypatch.setenv("STUDIO_HOST", "user@docker-host")
+    monkeypatch.setenv("STUDIO_HOST_ROOT", "/srv/studio")
+    calls: list[list[str]] = []
+    monkeypatch.setattr(cli, "_run", calls.append)
+
+    cli.stage()
+
+    assert calls == [cli._ssh(cli._docker_run(cli.CURRENT, ["studio-host", "stage"]))]
+
+
+def test_exec_in_image_runs_the_command_directly(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APB_STUDIO_IN_IMAGE", "1")
+    monkeypatch.delenv("STUDIO_HOST", raising=False)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(cli, "_run", calls.append)
+    command = ["corpus", "run", "routine", "convert", "--output-root", "/data/a b"]
+
+    cli.exec_(command)
+
+    assert calls == [command]
+
+
 def test_stage_downloads_each_corpus_once_then_runs_every_site_run_strictly(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("APB_STUDIO_IN_IMAGE", "1")
+    monkeypatch.delenv("STUDIO_HOST", raising=False)
     calls: list[list[str]] = []
-    monkeypatch.setattr(cli, "exec_", calls.append)
+    monkeypatch.setattr(cli, "_run", calls.append)
 
     cli.stage()
 
@@ -176,14 +202,15 @@ def test_stage_downloads_each_corpus_once_then_runs_every_site_run_strictly(
 
 
 def test_stage_runs_every_site_run_even_when_one_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APB_STUDIO_IN_IMAGE", "1")
     calls: list[list[str]] = []
 
-    def exec_(arguments: list[str]) -> None:
+    def run(arguments: list[str]) -> None:
         calls.append(arguments)
         if arguments[:4] == ["corpus", "run", "routine", "convert"]:
             raise subprocess.CalledProcessError(1, arguments)
 
-    monkeypatch.setattr(cli, "exec_", exec_)
+    monkeypatch.setattr(cli, "_run", run)
 
     with pytest.raises(SystemExit, match="routine convert"):
         cli.stage()
