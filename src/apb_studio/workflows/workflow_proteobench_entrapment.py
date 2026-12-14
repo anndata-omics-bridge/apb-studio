@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from apb_studio.corpus.models import Artifact, StepSpec
+from pathlib import Path
+
+from apb_studio.corpus.models import Artifact, Dataset, StepSpec
 from apb_studio.corpus.parameters import required_parameter_inputs
 from apb_studio.corpus.tables import join_workflow, resolve_file, resolve_secondary_inputs
 from apb_studio.corpus.workflow_cli import WorkflowContext, main
@@ -12,6 +14,18 @@ from apb_studio.workflows.software import parameter_software
 
 WORKFLOW_COLUMNS = ("module", "fasta")
 TOOLS = ("apb-proteobench",)
+
+
+def parameter_inputs(data_root: Path, dataset: Dataset) -> tuple[Path, ...]:
+    """Custom uploads carry only precursor q-values. Vendor inputs still require settings."""
+    if dataset.software_name in {"Custom", "pb_custom_entrapment"}:
+        if dataset.vendor_parameter_files:
+            raise ValueError("Custom entrapment uploads take no vendor parameter files")
+        return ()
+    return required_parameter_inputs(data_root, dataset)
+
+
+PARAMETER_INPUTS = parameter_inputs
 
 
 def steps(context: WorkflowContext) -> list[StepSpec]:
@@ -31,7 +45,7 @@ def steps(context: WorkflowContext) -> list[StepSpec]:
     source = resolve_file(context.data_root, dataset.input_file)
     secondary_inputs = resolve_secondary_inputs(context.data_root, dataset.input_file)
     vendor_source = source.parent if secondary_inputs else source
-    parameters = required_parameter_inputs(context.data_root, dataset)
+    parameters = parameter_inputs(context.data_root, dataset)
     fasta = resolve_file(context.data_root, workflow["fasta"])
     scored = single_level_result_path(context.output_dir, "scored", context.format)
     scores = context.output_dir / SCORES_NAME
@@ -48,7 +62,7 @@ def steps(context: WorkflowContext) -> list[StepSpec]:
                 str(fasta),
                 *[argument for path in parameters for argument in ("--params", str(path))],
                 "--software",
-                parameter_software(dataset.software_name),
+                parameter_software(dataset.software_name) if parameters else "pb_custom_entrapment",
                 "--module",
                 dataset.module,
                 "--output",

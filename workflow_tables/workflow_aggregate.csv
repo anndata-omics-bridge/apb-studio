@@ -13,4 +13,5 @@ Sage,all
 Spectronaut,all;rlm_confidence_case;rlm_confidence_precision
 WOMBAT,all
 i2MassChroQ,all
+pb_custom_entrapment,all
 quantms,all

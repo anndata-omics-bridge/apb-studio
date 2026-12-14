@@ -32,7 +32,7 @@ from cyclopts import App, Parameter
 from loguru import logger
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from apb_studio import fixture_index, zenodo_fixtures
+from apb_studio import custom_entrapment, fixture_index, zenodo_fixtures
 from apb_studio.corpus.config import ALL, corpus_dir, corpus_files
 from apb_studio.corpus.tables import load_corpus
 from apb_studio.disk import atomic_write_text
@@ -388,6 +388,7 @@ def _write_downloads(target: Store, catalog_df: pd.DataFrame, requested: pd.Data
             }
         out_rows.append(record)
     out_rows.extend(zenodo_fixtures.download_rows(target, ZENODO))
+    out_rows.extend(custom_entrapment.download_rows(target))
 
     out_df = pd.DataFrame(out_rows, columns=list(DOWNLOAD_COLUMNS))
     atomic_write_text(target.downloads_csv, out_df.to_csv(index=False))
@@ -662,6 +663,9 @@ def acquire(name: str, tables: TableStorage, store: Path | None = None) -> None:
     """
     target = _store(store)
     keys = _corpus_keys(target, name)
+    derive_custom = keys is not None and custom_entrapment.DATASET in keys
+    if keys is not None and derive_custom:
+        keys = (keys - {custom_entrapment.DATASET}) | {custom_entrapment.SOURCE}
     catalog(store=target.root)
     catalog_df = pd.read_csv(target.catalog_csv)
     submission_keys = [
@@ -692,6 +696,8 @@ def acquire(name: str, tables: TableStorage, store: Path | None = None) -> None:
             raise ValueError(f"Corpus {name} lists datasets nothing provides: {unknown}")
     selected = catalog_df if keys is None else catalog_df[[key in keys for key in submission_keys]]
     _download(target, selected, tables)
+    if derive_custom:
+        custom_entrapment.derive(target)
     for record, datasets in zenodo:
         if datasets:
             zenodo_fixtures.acquire(target, record, tables, datasets)

@@ -2,6 +2,8 @@
 
 Studio acquires fixtures, executes concrete Python workflows over `corpus.csv`, and serves bundled TypeScript viewers.
 
+Local tests on the Mac may use uncommitted changes. 39 is our CI host. Before deploying there, commit and push all required Studio and sibling changes. Build a Docker image from those pushed revisions on 39 or in remote CI, verify the digest and source revisions, then deploy that image and run tests only inside it. Include rules, corpus definitions and viewer assets in the image. Never copy local builds or code to 39.
+
 ## Boundaries
 
 - The Fixture Manager downloads and manages; corpora decide what to run. Acquisition owns the store, `resources.csv` and the fixture manifest `downloads.csv`: one row per catalogued ProteoBench submission and configured Zenodo dataset, keyed by `dataset` (`<repo_name>/<intermediate_hash>`), with the stored `input_file_path` and `vendor_parameter_file_paths` exactly, `.gz` included; the latter is `;`-separated, as quantms ships two parameter files. A Zenodo row may name a dataset folder as its input and have no parameter file. `fixture download NAME` reads `corpuses/NAME.csv` and never writes a corpus file.
@@ -42,7 +44,7 @@ Studio acquires fixtures, executes concrete Python workflows over `corpus.csv`, 
 | Every other run: routine checks, exports, larger corpora, manuscript runs | [scripts/collected_other_options.fish](scripts/collected_other_options.fish) |
 | Copy viewer and runs for a file server | `uv run corpus publish SITE` |
 | Build the image on GitHub (`image.yml`), pull it on the Docker host (`STUDIO_HOST`, `STUDIO_HOST_DOCKER_CONFIG`, `STUDIO_HOST_ROOT`), install viewer and settings, drop old images | `uv run studio-host deploy` |
-| Publish the catalog and rules viewers to the Docker host's `catalog/` and `rules/` | `uv run studio-host publish` |
+| Publish workstation-built viewers to other hosts only. Forbidden on 39 because it copies local files | `uv run studio-host publish` |
 | Run a Studio command on the Docker host in the deployed image | `uv run studio-host exec corpus run routine <name>` |
 | Run the site's corpora from the workstation or inside the deployed image; see [docs/docker-host.md](docs/docker-host.md) | `uv run studio-host stage` |
 | Stop corpus viewer | `uv run corpus view stop` |

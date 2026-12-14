@@ -19,6 +19,17 @@ A known dataset missing from the fixture store gets a `not_downloaded` report. U
 
 The `proteobench` and `proteobench_f3` inventories include both active HYE designs, `dia_astral_lowinput` and `dia_timstof_lowinput`, and the archived HY design, `dia_singlecell`. Both active designs use twelve runs with a default cutoff of six. Studio checks their SDRF files against the SHA-256 values in the fixture configuration before reuse or replacement.
 
+## Test Custom entrapment
+
+The `custom_entrapment` corpus pairs one DIA-NN submission with a Custom upload derived locally from its server intermediate. The Fixture Manager copies `Peptide`, `Sequence`, `Charge` and `Q-Value` as text to a tab-delimited file under `derived/custom_entrapment/`. The original submission stays intact. The separate `proteobench_entrapment` corpus covers 14 vendor submissions, 11 DIA-NN and three AlphaDIA.
+
+```bash
+uv run fixture download custom_entrapment
+uv run corpus run custom_entrapment proteobench_entrapment --strict
+```
+
+Compare the original's `var.library_q_value` with the derived upload's `layers.q_value` in their score files. The Custom input needs no parameter file. The server CSV rounds q-values, so the reported maximum can differ slightly from the original Parquet value.
+
 ## Inspect a run
 
 Start the local viewer with `uv run corpus view` and open `http://127.0.0.1:8766/`. Stop it with `uv run corpus view stop`.

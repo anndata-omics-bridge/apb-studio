@@ -16,7 +16,8 @@ INDEX_NAME = "index.json"
 SUMMARY_NAME = "summary.json"
 TABLE_NAMES = (CATALOG_NAME, DOWNLOADS_NAME, RESOURCES_NAME)
 # downloads.csv, the fixture manifest: one row per catalogued ProteoBench submission and per
-# configured Zenodo dataset. ``dataset`` is ``<repo_name>/<intermediate_hash>``, the key a
+# configured Zenodo dataset, plus locally derived fixtures when present.
+# ``dataset`` is ``<repo_name>/<intermediate_hash>``, the key a
 # corpus file lists. The paths are the stored files exactly, ``.gz`` included, so a corpus
 # never needs to know how the store keeps them; ``dataset_dir`` is where the dataset lives
 # whether or not it has been downloaded. ``vendor_parameter_file_paths`` is ``;``-separated:
