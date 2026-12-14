@@ -1,5 +1,6 @@
 # Changes
 
+- 2026-12-14: The `prolfquabenchmark` workflow keeps the FASTA-annotated APB2 result beside prolfquapp's export: each dataset is converted with apb2, annotated with `apb-fasta run` against the table's FASTA files (`fasta-annotated.parquet` with `--format parquet`), then exported by apb-export as before (`prolfqua.parquet`). A protein-only input needs apb-fasta from 2026-12-14
 - 2026-12-13: Zenodo record 25164497, prolfquabenchmark's vendor inputs, in `zenodo.toml`: `ionstar_maxquant` and `ionstar_maxquant_protein`. A dataset's `annotation` file is stored plain, not gzipped, as apb2 reads annotations only as `.csv` or `.tsv`. The `prolfquabenchmark` workflow table takes several `;`-separated FASTA files and an optional `abundance`, passed to apb-export as `--fasta` each and `--abundance`
 - 2026-12-13: The standalone Python launcher in `scripts/studio.py` runs commands such as `studio corpus workflows` directly on the Docker host using the deployed Studio image.
 - 2026-12-13: Run `uv run studio-host stage` inside the Docker image or from the workstation. A remote stage uses one SSH connection and one container for all site runs. The image builds from nine public repositories and needs no private aggregation checkout or token.

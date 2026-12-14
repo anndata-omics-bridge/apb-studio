@@ -24,7 +24,7 @@ uv run corpus run problems export_prolfqua
 uv run corpus run problems export_proteopy
 uv run corpus run problems export_alphapepttools
 
-# prolfquabenchmark inputs: prolfquapp's AnnData as Parquet, one per dataset
+# prolfquabenchmark inputs: FASTA-annotated APB2 result and prolfquapp's AnnData, both Parquet, per dataset
 uv run corpus run prolfquabenchmark prolfquabenchmark --format parquet --strict
 
 # larger conversion corpora
