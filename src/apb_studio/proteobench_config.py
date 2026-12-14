@@ -25,6 +25,7 @@ class ModuleConfig(BaseModel):
     name: str = Field(min_length=1, pattern=r"^[a-z0-9_]+$")
     repo_url: str = Field(min_length=1)
     fasta: str = Field(min_length=1)
+    sdrf_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
     @property
     def repo_name(self) -> str:

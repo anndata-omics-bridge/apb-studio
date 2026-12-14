@@ -8,6 +8,7 @@ the fixture-store browser. The store root is Studio's configured ``test_data_roo
 """
 
 import csv
+import hashlib
 import io
 import json
 import math
@@ -432,6 +433,21 @@ type GzipOption = Annotated[
 ]
 
 
+def _fetch_sdrf(target: Store, module: str) -> None:
+    """Reuse a pinned design only when its bytes match the scoring module."""
+    path = target.sdrf_dir / CONFIG.sdrf_for_module(module)
+    expected = CONFIG.module(module).sdrf_sha256
+    if expected and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == expected:
+        return
+    url = CONFIG.sdrf_url(module)
+    logger.info("downloading {}", url)
+    response = requests.get(url, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    if expected and hashlib.sha256(response.content).hexdigest() != expected:
+        raise ValueError(f"SDRF checksum mismatch for {module} from {url}")
+    path.write_bytes(response.content)
+
+
 def resources(*, store: Path | None = None) -> None:
     """Download every reference FASTA, write its protein-fasta database, and fetch each SDRF.
 
@@ -456,11 +472,7 @@ def resources(*, store: Path | None = None) -> None:
     _write_protein_databases(target)
     target.sdrf_dir.mkdir(parents=True, exist_ok=True)
     for module in CONFIG.module_names:
-        url = CONFIG.sdrf_url(module)
-        logger.info("downloading {}", url)
-        response = requests.get(url, timeout=REQUEST_TIMEOUT)
-        response.raise_for_status()
-        (target.sdrf_dir / CONFIG.sdrf_for_module(module)).write_bytes(response.content)
+        _fetch_sdrf(target, module)
     logger.info("stored SDRFs in {}", target.sdrf_dir)
 
     _write_resource_summary(target)

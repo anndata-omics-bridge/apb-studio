@@ -64,12 +64,25 @@ repo_url = "https://github.com/Proteobench/Results_quant_ion_DIA_ZenoTOF/archive
 # Confirmed 2026-10-08: https://proteobench.readthedocs.io/en/latest/modules/dia/dia-ion-zenotof/
 fasta = "ProteoBenchFASTA_MixedSpecies_HYE.fasta"
 
-# Single-cell DIA uses the HY (no E. coli) FASTA. The file inside the zip is misleadingly
+# The archived single-cell DIA uses the HY (no E. coli) FASTA. The file inside the zip is misleadingly
 # named *_DDAQuantification_noecoli.fasta; that is the HY mix.
 [[modules]]
 name = "dia_singlecell"
 repo_url = "https://github.com/Proteobench/Results_quant_ion_DIA_singlecell/archive/refs/heads/main.zip"
 fasta = "ProteoBenchFASTA_DDAQuantification_noecoli.fasta"
+
+# Both active 200 pg low-input designs use HYE. Keep the historical dataset keys above.
+[[modules]]
+name = "dia_astral_lowinput"
+sdrf_sha256 = "fc33a9c48700c49a4171ddbd2cdacf806683f65b5a4c437fd232aafade13da02"
+repo_url = "https://github.com/Proteobench/Results_quant_ion_DIA_Astral_lowinput/archive/refs/heads/main.zip"
+fasta = "ProteoBenchFASTA_MixedSpecies_HYE.fasta"
+
+[[modules]]
+name = "dia_timstof_lowinput"
+sdrf_sha256 = "c6aba461654e9e1daf32f9785e35359884b9ec6ca35c976a5bd1ac27ba35c532"
+repo_url = "https://github.com/Proteobench/Results_quant_ion_DIA_timsTOF_lowinput/archive/refs/heads/main.zip"
+fasta = "ProteoBenchFASTA_MixedSpecies_HYE.fasta"
 
 # Plasma DIA (PYE: human plasma with yeast and E. coli spike-ins) uses the HYE FASTA, as
 # its module documentation specifies (confirmed 2026-10-08):

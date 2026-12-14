@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import gzip
+import hashlib
 import io
 import json
 import math
@@ -495,6 +496,29 @@ def test_download_writes_manifest_statuses(tmp_path: Path, monkeypatch: pytest.M
         rawdb._download(store, numeric, PlainTables())
     with pytest.raises(TypeError, match="repo_name and intermediate_hash"):
         rawdb._write_downloads(store, numeric, numeric)
+
+
+def test_pinned_design_is_checked_before_reuse_or_replacement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = Store(tmp_path)
+    store.sdrf_dir.mkdir()
+    name = "dia_astral_lowinput"
+    path = store.sdrf_dir / rawdb.CONFIG.sdrf_for_module(name)
+    design = b"sample design"
+    module = rawdb.CONFIG.module(name).model_copy(
+        update={"sdrf_sha256": hashlib.sha256(design).hexdigest()}
+    )
+    monkeypatch.setattr(rawdb, "CONFIG", rawdb.CONFIG.model_copy(update={"modules": (module,)}))
+    replies = iter([design, b"wrong design"])
+    monkeypatch.setattr(rawdb.requests, "get", lambda *a, **kw: _Response(content=next(replies)))
+    rawdb._fetch_sdrf(store, name)
+    rawdb._fetch_sdrf(store, name)
+    assert path.read_bytes() == design
+    path.write_bytes(b"old design")
+    with pytest.raises(ValueError, match="SDRF checksum mismatch"):
+        rawdb._fetch_sdrf(store, name)
+    assert path.read_bytes() == b"old design"
 
 
 def test_resources_fetch_fastas_and_write_their_databases(

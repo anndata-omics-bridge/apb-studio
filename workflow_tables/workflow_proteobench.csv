@@ -7,3 +7,5 @@ dia_diapasef,fasta/ProteoBenchFASTA_MixedSpecies_HYE.fasta,peptidoform_ion,sdrf/
 dia_aif,fasta/ProteoBenchFASTA_MixedSpecies_HYE.fasta,peptidoform_ion,sdrf/dia_aif.sdrf.tsv,true
 dia_zenotof,fasta/ProteoBenchFASTA_MixedSpecies_HYE.fasta,peptidoform_ion,sdrf/dia_zenotof.sdrf.tsv,true
 dia_singlecell,fasta/ProteoBenchFASTA_DDAQuantification_noecoli.fasta,peptidoform_ion,sdrf/dia_singlecell.sdrf.tsv,true
+dia_astral_lowinput,fasta/ProteoBenchFASTA_MixedSpecies_HYE.fasta,peptidoform_ion,sdrf/dia_astral_lowinput.sdrf.tsv,true
+dia_timstof_lowinput,fasta/ProteoBenchFASTA_MixedSpecies_HYE.fasta,peptidoform_ion,sdrf/dia_timstof_lowinput.sdrf.tsv,true

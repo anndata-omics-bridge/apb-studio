@@ -15,6 +15,10 @@ uv run corpus run routine convert --no-force
 
 A known dataset missing from the fixture store gets a `not_downloaded` report. Use `--strict` to make the run stop before scheduling if any selected dataset is missing.
 
+## Low-input quantification
+
+The `proteobench` and `proteobench_f3` inventories include both active HYE designs, `dia_astral_lowinput` and `dia_timstof_lowinput`, and the archived HY design, `dia_singlecell`. Both active designs use twelve runs with a default cutoff of six. Studio checks their SDRF files against the SHA-256 values in the fixture configuration before reuse or replacement.
+
 ## Inspect a run
 
 Start the local viewer with `uv run corpus view` and open `http://127.0.0.1:8766/`. Stop it with `uv run corpus view stop`.
