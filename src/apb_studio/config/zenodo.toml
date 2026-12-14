@@ -607,9 +607,8 @@ files = { "diann-report.tsv" = "TPCPA__diann-report.tsv.gz", "annotation_file.cs
 
 # prolfquabenchmark's vendor inputs that no other archive holds: the MaxQuant 1.6.10.43 search
 # of IonStar (PXD003881), with its two search FASTA files (human, E. coli) and the dilution
-# annotation. The peptide dataset reads the folder; the protein one proteinGroups.txt alone,
-# for the protein-group export. The FragPipe 14 and CPTAC files in the record are prepared
-# outside Studio.
+# annotation. The peptide dataset reads the folder; the protein one proteinGroups.txt alone.
+# The FragPipe 14 and CPTAC files in the record are prepared outside Studio.
 [[records]]
 name = "prolfquabenchmark_inputs"
 record_id = 25164497

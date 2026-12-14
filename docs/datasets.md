@@ -27,7 +27,7 @@ Each dataset lands MD5-verified in `test_data_download/zenodo/<record>/<dataset>
 
 ## prolfquabenchmark inputs
 
-[Zenodo record 25164497](https://doi.org/10.5281/zenodo.25164497) (CC-BY-4.0) holds the prolfquabenchmark vendor outputs that no other archive holds, one zip each: the MaxQuant 1.6.10.43 search of IonStar (PXD003881), the IonStar FragPipe 14 outputs and the CPTAC MaxQuant `peptides.txt`. Studio reads only `ionstar_maxquant.zip`, as two datasets: `ionstar_maxquant` (the folder: evidence, modificationSpecificPeptides, peptides and proteinGroups) and `ionstar_maxquant_protein` (`proteinGroups.txt` alone, for apb-export's `prolfqua-protein`). Both store `mqpar.xml`, the human and E. coli search FASTA files and `annotation.csv`, the dilution groups of the 20 runs, kept plain as the dataset's `annotation`. The FragPipe 14 and CPTAC files are prepared outside Studio.
+[Zenodo record 25164497](https://doi.org/10.5281/zenodo.25164497) (CC-BY-4.0) holds the prolfquabenchmark vendor outputs that no other archive holds, one zip each: the MaxQuant 1.6.10.43 search of IonStar (PXD003881), the IonStar FragPipe 14 outputs and the CPTAC MaxQuant `peptides.txt`. Studio reads only `ionstar_maxquant.zip`, as two datasets: `ionstar_maxquant` (the folder: evidence, modificationSpecificPeptides, peptides and proteinGroups) and `ionstar_maxquant_protein` (`proteinGroups.txt` alone, a protein-only input). Both store `mqpar.xml`, the human and E. coli search FASTA files and `annotation.csv`, the dilution groups of the 20 runs, kept plain as the dataset's `annotation`. The FragPipe 14 and CPTAC files are prepared outside Studio.
 
 ## FragPipe TMT PSM tables
 

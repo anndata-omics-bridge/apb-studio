@@ -27,7 +27,7 @@ The `routine` inventory covers representative vendor formats, including director
 | routine | problems | convert | hdf5 | `.h5mu` |
 | exports | routine, problems | export_msmu, export_alphapepttools | hdf5 | `.h5mu` |
 | exports | routine, problems | export_prolfqua, export_proteopy | hdf5 | `.h5ad`; `.h5ads` folder (export_proteopy) |
-| exports | prolfquabenchmark | prolfquabenchmark | parquet | `fasta-annotated.parquet`, `prolfqua.parquet` |
+| prolfquabenchmark inputs | prolfquabenchmark | prolfquabenchmark | parquet | `fasta-annotated.parquet` |
 | conversion | directlfq | convert_no_param | hdf5 | `.h5mu` |
 | conversion | proteobench | convert_peptidoform_ion | hdf5 | `.h5ad` |
 | scoring | proteobench | proteobench_pmultiqc | hdf5 | `.h5ad` |
@@ -41,7 +41,7 @@ Run `uv run corpus workflows` for the full list of packaged workflows. It includ
 
 The `problems` corpus collects submissions with known failures or questionable conversions. See the [dataset notes](https://github.com/anndata-omics-bridge/apb-studio/blob/main/corpuses/problems.md).
 
-APB Parquet outputs are directories. Export workflows choose H5AD or H5MU to suit the target tool. `export_msmu` uses the module FASTA from the ProteoBench resource table so the export includes its contaminant flags. For a module absent from the table, the export carries the vendor's flags. `prolfquabenchmark` converts each dataset with apb2, annotates the result with apb-fasta against the FASTA files `workflow_prolfquabenchmark.csv` names and keeps it in the selected format as `fasta-annotated`. Its apb-export step writes prolfquapp's AnnData as `prolfqua.parquet` whatever the selector, with the target, FASTA and sample annotation the table names.
+APB Parquet outputs are directories. Export workflows choose H5AD or H5MU to suit the target tool. `export_msmu` uses the module FASTA from the ProteoBench resource table so the export includes its contaminant flags. For a module absent from the table, the export carries the vendor's flags. `prolfquabenchmark` converts each dataset with apb2, joins the sample annotation `workflow_prolfquabenchmark.csv` names with `apb2 annotate`, then annotates the result with apb-fasta against the FASTA files the table names and keeps it in the selected format as `fasta-annotated`.
 
 ## ProteoBench references and scoring
 
