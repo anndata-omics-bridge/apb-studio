@@ -45,8 +45,7 @@ For requested entrapment tests, [proteobench_entrapment](corpuses/proteobench_en
 | Start/restart corpus viewer | `uv run corpus view` |
 | Every other run: routine checks, exports, larger corpora, manuscript runs | [scripts/collected_other_options.fish](scripts/collected_other_options.fish) |
 | Copy viewer and runs for a file server | `uv run corpus publish SITE` |
-| Build the image on GitHub (`image.yml`), pull it on the Docker host (`STUDIO_HOST`, `STUDIO_HOST_DOCKER_CONFIG`, `STUDIO_HOST_ROOT`), install viewer and settings, drop old images | `uv run studio-host deploy` |
-| Publish workstation-built viewers to other hosts only. Forbidden on 39 because it copies local files | `uv run studio-host publish` |
+| Build the image on GitHub (`image.yml`), pull it on the Docker host (`STUDIO_HOST`, `STUDIO_HOST_DOCKER_CONFIG`, `STUDIO_HOST_ROOT`), install the viewers, catalog and rules viewers included, and settings, drop old images | `uv run studio-host deploy` |
 | Run a Studio command on the Docker host in the deployed image | `uv run studio-host exec corpus run routine <name>` |
 | Run the site's corpora from the workstation or inside the deployed image; see [docs/docker-host.md](docs/docker-host.md) | `uv run studio-host stage` |
 | Stop corpus viewer | `uv run corpus view stop` |

@@ -4,11 +4,11 @@ The host is configured outside Studio: ``STUDIO_HOST`` is its SSH destination (`
 or an SSH alias), ``STUDIO_HOST_DOCKER_CONFIG`` the folder there holding the Docker login that
 pulls the private image, and ``STUDIO_HOST_ROOT`` the folder there that holds everything, in the
 workspace's layout: ``test_data_download/`` (the fixture store), ``apb_outputs/`` (runs),
-``corpuses/``, ``workflow_tables/``, ``viewer/``, ``fixture_viewer/`` and ``config/``. A file
-server serves ``viewer/``, ``fixture_viewer/``, ``apb_outputs/``, ``corpuses/`` and the store
-where they are written. Each deploy replaces both viewers, corpus files and workflow tables and
-removes the previous image on the host. ``publish`` writes the catalog and rules
-viewers, published here from this workspace's bundles, to ``catalog/`` and ``rules/``.
+``corpuses/``, ``workflow_tables/``, ``viewer/``, ``fixture_viewer/``, ``catalog/``, ``rules/``
+and ``config/``. A file server serves ``viewer/``, ``fixture_viewer/``, ``catalog/``, ``rules/``,
+``apb_outputs/``, ``corpuses/`` and the store where they are written. Each deploy replaces the
+four viewers, corpus files and workflow tables and removes the previous image on the host; the
+catalog and rules viewers are published from the bundles the image built.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Annotated
 
 from cyclopts import App, Parameter
@@ -73,11 +72,13 @@ STAGE_CORES = "20"
 """Parallel Snakemake jobs per site run; all site runs run at once, and the host has the
 cores and memory for it."""
 
-SITES = ("catalog", "rules")
-"""The viewers ``publish`` copies to the host: each is published by the Studio command of its
-name and lands in the host folder of its name."""
-BUNDLE_FOLDERS = ("data", "results")
-"""The folders of a published viewer that hold its bundle; the host's copy is replaced."""
+SITES = {
+    "catalog": SOURCE.parent / "apb-catalog" / "build" / "apb-catalog-bundle",
+    "rules": SOURCE.parent / "apb2" / "build" / "apb2-rules-bundle",
+}
+"""The viewers ``install`` publishes, each by the Studio command of its name into the host
+folder of its name, from the bundle the image built where ``make bundle`` (apb-catalog) and
+``make rules-bundle`` (apb2) write it; the catalog's test bundle lies beside its bundle."""
 
 app = App(name="studio-host", help="Build, deploy and run APB Studio on a Docker host.")
 
@@ -206,10 +207,11 @@ def install() -> None:
     """Inside the image: write viewers, corpus files, workflow tables and settings to the host.
 
     The fixture viewer gets the acquisition TOMLs it links under its own ``config/``; a file
-    server adds the store as its ``data/`` and ``corpuses/`` as its ``config/corpuses/``.
+    server adds the store as its ``data/`` and ``corpuses/`` as its ``config/corpuses/``. The
+    catalog and rules viewers are published with their bundles into ``catalog/`` and ``rules/``.
     Replaces what an earlier deploy wrote there; runs and fixtures are left alone.
     """
-    for name in ("viewer", "fixture_viewer", "corpuses", "workflow_tables"):
+    for name in ("viewer", "fixture_viewer", "corpuses", "workflow_tables", *SITES):
         shutil.rmtree(CONTAINER_ROOT / name, ignore_errors=True)
     shutil.copytree(VIEWER_WEB_ROOT, CONTAINER_ROOT / "viewer")
     shutil.copytree(FIXTURE_VIEWER_WEB_ROOT, CONTAINER_ROOT / "fixture_viewer")
@@ -227,39 +229,11 @@ def install() -> None:
         ),
         CONTAINER_ROOT / "config" / "apb-studio" / "settings.json",
     )
+    for name, bundle in SITES.items():
+        _run([name, "publish", str(CONTAINER_ROOT / name), "--bundle", str(bundle)])
     logger.info(
         "Installed viewers, corpus files, workflow tables and settings in {}", CONTAINER_ROOT
     )
-
-
-@app.command
-def publish() -> None:
-    """Publish the catalog and rules viewers here and copy each to its folder on the host.
-
-    Each viewer is published from this workspace's bundles: apb-catalog's ``make bundle`` and
-    apb2's ``make rules-bundle``. On the host its bundle folders are replaced; its other files
-    are only added to, so a page a browser still holds finds the assets it names. The file
-    server reads the files as another user, so they are made readable for everyone.
-    """
-    host, root = _setting("STUDIO_HOST"), _setting("STUDIO_HOST_ROOT")
-    folders = [f"{root}/{name}" for name in SITES]
-    _run(_ssh(shlex.join(["mkdir", "-p", *folders])))
-    with TemporaryDirectory() as scratch:
-        for name, folder in zip(SITES, folders, strict=True):
-            site = Path(scratch) / name
-            _run([name, "publish", str(site)])
-            for bundle in BUNDLE_FOLDERS:
-                if (site / bundle).is_dir():
-                    _run([
-                        "rsync",
-                        "-a",
-                        "--delete",
-                        f"{site / bundle}/",
-                        f"{host}:{folder}/{bundle}/",
-                    ])
-            _run(["rsync", "-a", f"{site}/", f"{host}:{folder}/"])
-    _run(_ssh(shlex.join(["chmod", "-R", "u=rwX,go=rX", *folders])))
-    logger.info("Published the catalog and rules viewers to {}:{}", host, root)
 
 
 def main() -> None:

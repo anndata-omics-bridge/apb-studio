@@ -3,8 +3,9 @@
 # Built by the workflow .github/workflows/image.yml, which `studio-host deploy` runs, with the
 # anndata_bridge workspace as context, so the sibling packages Studio and the tools name as path
 # sources sit beside it as in the workspace. Dockerfile.dockerignore admits only their packaging
-# files and src/, plus Studio's corpus files and workflow tables, which `studio-host deploy`
-# places in the host folder.
+# files and src/, Studio's corpus files and workflow tables, which `studio-host deploy` places in
+# the host folder, and the scripts of apb-catalog and apb2 that build the catalog and rules
+# viewers' bundles.
 FROM ghcr.io/astral-sh/uv:0.12.17-python3.13-trixie-slim
 
 ENV UV_COMPILE_BYTECODE=1 \
@@ -29,6 +30,10 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-edi
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv tool install /src/apb-export \
     && uv tool install /src/apb-pmultiqc
+# The catalog and rules viewers' bundles, where `make bundle` and `make rules-bundle` write them
+# in the workspace; `studio-host install` publishes both into the host folder.
+RUN cd /src/apb-catalog && python -m scripts.build_bundle \
+    && cd /src/apb2 && python -m scripts.build_rules_bundle
 
 # Runs as the host user; settings and every root live in the mounted host folder.
 ENV HOME=/tmp \

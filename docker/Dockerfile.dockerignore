@@ -10,6 +10,7 @@
 !apb2/README.md
 !apb2/LICENSE
 !apb2/src
+!apb2/scripts/build_rules_bundle.py
 !apb-export/pyproject.toml
 !apb-export/README.md
 !apb-export/LICENSE
@@ -22,6 +23,7 @@
 !apb-catalog/README.md
 !apb-catalog/LICENSE
 !apb-catalog/src
+!apb-catalog/scripts
 !apb-fasta/pyproject.toml
 !apb-fasta/README.md
 !apb-fasta/LICENSE

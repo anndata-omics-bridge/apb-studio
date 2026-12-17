@@ -130,7 +130,7 @@ def test_install_replaces_deployed_files_and_keeps_runs_and_fixtures(
     fixture_viewer.mkdir()
     (fixture_viewer / "index.html").write_text("<html></html>")
     root = tmp_path / "data"
-    for name in ("viewer", "fixture_viewer"):
+    for name in ("viewer", "fixture_viewer", "catalog", "rules"):
         (root / name).mkdir(parents=True)
         (root / name / "stale.js").write_text("")
     (root / "apb_outputs").mkdir()
@@ -139,6 +139,8 @@ def test_install_replaces_deployed_files_and_keeps_runs_and_fixtures(
     monkeypatch.setattr(cli, "SOURCE", source)
     monkeypatch.setattr(cli, "VIEWER_WEB_ROOT", viewer)
     monkeypatch.setattr(cli, "FIXTURE_VIEWER_WEB_ROOT", fixture_viewer)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(cli, "_run", calls.append)
 
     cli.install()
 
@@ -158,6 +160,25 @@ def test_install_replaces_deployed_files_and_keeps_runs_and_fixtures(
     settings = json.loads((root / "config" / "apb-studio" / "settings.json").read_text())
     assert settings["test_data_root"] == str(root / "test_data_download")
     assert settings["output_root"] == str(root / "apb_outputs")
+    assert not (root / "catalog").exists(), "an earlier catalog site goes before publishing"
+    assert not (root / "rules").exists(), "an earlier rules site goes before publishing"
+    image = Path("/src")
+    assert calls == [
+        [
+            "catalog",
+            "publish",
+            str(root / "catalog"),
+            "--bundle",
+            str(image / "apb-catalog" / "build" / "apb-catalog-bundle"),
+        ],
+        [
+            "rules",
+            "publish",
+            str(root / "rules"),
+            "--bundle",
+            str(image / "apb2" / "build" / "apb2-rules-bundle"),
+        ],
+    ]
 
 
 def test_stage_from_workstation_starts_one_container(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -216,39 +237,3 @@ def test_stage_runs_every_site_run_even_when_one_fails(monkeypatch: pytest.Monke
         cli.stage()
 
     assert sum(call[:2] == ["corpus", "run"] for call in calls) == len(cli.SITE_RUNS)
-
-
-def test_publish_replaces_each_viewer_bundle_and_adds_its_other_files(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The bundle folders are synchronised with deletion, the rest of the site without."""
-    monkeypatch.setenv("STUDIO_HOST", "user@docker-host")
-    monkeypatch.setenv("STUDIO_HOST_ROOT", "/srv/studio")
-    calls: list[list[str]] = []
-
-    def run(command: list[str]) -> None:
-        calls.append(command)
-        if command[1:2] == ["publish"]:
-            site = Path(command[2])
-            (site / "data").mkdir(parents=True)
-            if command[0] == "catalog":
-                (site / "results").mkdir()
-
-    monkeypatch.setattr(cli, "_run", run)
-
-    cli.publish()
-
-    scratch = str(Path(calls[1][2]).parent)
-    commands = [[part.replace(scratch, "<tmp>") for part in call] for call in calls]
-    host = "user@docker-host:/srv/studio"
-    assert commands == [
-        ["ssh", "user@docker-host", "mkdir -p /srv/studio/catalog /srv/studio/rules"],
-        ["catalog", "publish", "<tmp>/catalog"],
-        ["rsync", "-a", "--delete", "<tmp>/catalog/data/", f"{host}/catalog/data/"],
-        ["rsync", "-a", "--delete", "<tmp>/catalog/results/", f"{host}/catalog/results/"],
-        ["rsync", "-a", "<tmp>/catalog/", f"{host}/catalog/"],
-        ["rules", "publish", "<tmp>/rules"],
-        ["rsync", "-a", "--delete", "<tmp>/rules/data/", f"{host}/rules/data/"],
-        ["rsync", "-a", "<tmp>/rules/", f"{host}/rules/"],
-        ["ssh", "user@docker-host", "chmod -R u=rwX,go=rX /srv/studio/catalog /srv/studio/rules"],
-    ]
