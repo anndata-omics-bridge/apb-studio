@@ -10,7 +10,7 @@ authors = [
     {name = "Witold Wolski", email = "wew@fgcz.ethz.ch"}
 ]
 dependencies = [
-    "cyclopts",
+    "cyclopts>=5.2,<6",
     "loguru",
     "snakemake>=8",
     "pandas",

@@ -30,17 +30,19 @@ jobs:
           path: apb_studio
 
       # Siblings install from ../<path> through tool.uv.sources, including those of apb-fasta
-      # and apb-proteobench; each is checked out at its current main.
+      # and apb-proteobench. Use compatible revisions until the coordinated upgrade lands.
       - name: Checkout APB2
         uses: actions/checkout@v7
         with:
           repository: anndata-omics-bridge/apb2
+          ref: 5b13b823aa814f6017bec007a4526559a71f7e1f  # Cyclopts 5
           path: apb2
 
       - name: Checkout apb-catalog
         uses: actions/checkout@v7
         with:
           repository: anndata-omics-bridge/apb-catalog
+          ref: 2885e5f7f475bf286d32178b3f903aba2d26ec5d  # Cyclopts 5
           path: apb-catalog
 
       # The catalog viewer compiles apb-catalog-ts's sources through viewer/tsconfig.json's
@@ -55,12 +57,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: anndata-omics-bridge/apb-fasta
+          ref: 2fb69208e5664de935fe9cf3d4bfb20f35ae17c4  # Cyclopts 5
           path: apb-fasta
 
       - name: Checkout apb-proteobench
         uses: actions/checkout@v7
         with:
           repository: anndata-omics-bridge/apb-proteobench
+          ref: c9ab1f53d7cdbaa3db829f3df89e58ba0676f292  # Cyclopts 5
           path: apb-proteobench
 
       - name: Checkout protein-fasta
