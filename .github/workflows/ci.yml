@@ -21,7 +21,7 @@ jobs:
       run:
         working-directory: apb_studio
     env:
-      DIFF_COVER_BASE: ${{ github.base_ref && format('origin/{0}', github.base_ref) || 'main' }}
+      DIFF_COVER_BASE: ${{ github.base_ref && format('origin/{0}', github.base_ref) || 'origin/main' }}
     steps:
       - name: Checkout APB Studio
         uses: actions/checkout@v7
