@@ -87,6 +87,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: anndata-omics-bridge/protein-fasta
+          ref: 19e01598db1e2fa0d0249b314c3906ab706fd7ba  # Last CLI compatible with the Studio Cyclopts 4 environment
           path: protein_fasta
           persist-credentials: false
 
