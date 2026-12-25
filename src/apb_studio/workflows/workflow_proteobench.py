@@ -1,4 +1,4 @@
-"""Three-call ProteoBench workflow: convert, verify peptides, then annotate and score."""
+"""Convert, verify peptides, infer proteins, then annotate and score."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ TOOLS = ("apb2", "apb-fasta", "apb-proteobench")
 
 
 def steps(context: WorkflowContext) -> list[StepSpec]:
-    """Score one module through three separately measured storage-neutral tool calls."""
+    """Score one module through four separately measured storage-neutral tool calls."""
     if context.workflow_table is None:
         raise ValueError("workflow_proteobench.csv is required")
 
@@ -32,6 +32,7 @@ def steps(context: WorkflowContext) -> list[StepSpec]:
     basename = context.output_dir / "converted"
     converted = result_path(context.output_dir, "converted", context.format)
     verified = result_path(context.output_dir, "fasta-checked", context.format)
+    inferred = result_path(context.output_dir, "inferred", context.format)
     scored = result_path(context.output_dir, "scored", context.format)
     convert_timings = context.output_dir / "converted.timings.json"
 
@@ -86,16 +87,31 @@ def steps(context: WorkflowContext) -> list[StepSpec]:
             ],
         ),
         StepSpec(
+            name="infer-proteins",
+            command=[
+                str(context.tool("apb-fasta")),
+                "infer-proteins",
+                str(verified),
+                "--output",
+                str(inferred),
+            ],
+            inputs=[Artifact(role="fasta_verified", path=verified, format=context.format)],
+            outputs=[
+                Artifact(role="inferred", path=inferred, format=context.format),
+                representation(inferred),
+            ],
+        ),
+        StepSpec(
             name="benchmark",
             command=[
                 str(context.tool("apb-proteobench")),
                 "benchmark",
-                str(verified),
+                str(inferred),
                 module,
                 str(scored),
             ],
             inputs=[
-                Artifact(role="fasta_verified", path=verified, format=context.format),
+                Artifact(role="inferred", path=inferred, format=context.format),
             ],
             outputs=[
                 Artifact(role="result", path=scored, format=context.format),

@@ -37,7 +37,7 @@ The `routine` inventory covers representative vendor formats, including director
 | manuscript F3 | proteobench_f3 | convert_peptidoform_ion, convert (`--cores 1`) | hdf5 | `.h5ad`, `.h5mu` |
 | manuscript F3 | large_inputs | convert_no_param (`--cores 1`) | hdf5, duckdb, parquet | `.h5mu`, `.duckdb`, `.parquet` |
 
-Run `uv run corpus workflows` for the full list of packaged workflows. It includes the three-call `proteobench` and general `aggregate` workflows.
+Run `uv run corpus workflows` for the full list of packaged workflows. It includes the four-call `proteobench` and general `aggregate` workflows.
 
 The `problems` corpus collects submissions with known failures or questionable conversions. See the [dataset notes](https://github.com/anndata-omics-bridge/apb-studio/blob/main/corpuses/problems.md).
 
@@ -70,3 +70,9 @@ Declare a `tool_timings` artifact for each timing file the command promises to w
 Phase names must be unique and durations finite and nonnegative. Tool-specific fields can accompany `phases`. The integrated ProteoBench workflows use `--timings-dir` to write separate conversion, FASTA verification, and scoring timing files. A declared timing file is a required step output.
 
 The viewer shows these phases beside Studio's process timings. Its x-axis can use input size or the ion count from the same step's scientific representation. The ion-count plot shows points with a recorded peptidoform-ion level. Runtime, peak memory, and scientific output size in the workflow summary come from Studio's step reports.
+
+## Complete deployment matrix
+
+`studio-host stage --all-workflows` covers the 16 site combinations and the additional saved combinations, both aggregation methods on routine and problems, the four-step ProteoBench workflow, the plasma run without pMultiQC, Custom entrapment and a full HDF5 conversion of all downloaded inputs. The 37 distinct combinations exercise all 19 packaged workflow types. Inspect `full-refresh.json` in the host root for the exact commands.
+
+Quantitative ProteoBench commands enable Prozor inference using stored FASTA matches. The explicit workflow saves converted, verified, inferred and scored results. Integrated runs report inference separately in the tool timings. The FASTA panel shows assignment coverage and exclusions. Vendor versus matched scoring, entrapment, and plain APB2 conversion keep their original definitions. The prolfquabenchmark workflow also infers groups when peptide evidence is available.

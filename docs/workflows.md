@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
 ## Pass a result between steps
 
-A `StepSpec` has a name, an argument list, and explicit input and output artifacts. The viewer uses those declarations to show which file a step produces and where the next step reads it. The example below is the verification step from the three-call ProteoBench workflow. `converted` is the path declared by the preceding conversion step. `fasta` is a resolved reference path from the resource table.
+A `StepSpec` has a name, an argument list, and explicit input and output artifacts. The viewer uses those declarations to show which file a step produces and where the next step reads it. The example below is the verification step from the four-call ProteoBench workflow. `converted` is the path declared by the preceding conversion step. `fasta` is a resolved reference path from the resource table.
 
 ```python
 from pathlib import Path

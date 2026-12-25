@@ -1487,27 +1487,34 @@ def proteobench_context(
     )
 
 
-def test_three_call_proteobench_chains_its_own_intermediate_files(tmp_path: Path) -> None:
+def test_four_call_proteobench_chains_its_own_intermediate_files(tmp_path: Path) -> None:
     """Each declared output is the next step's declared input, so the chain is inspectable."""
     planned = proteobench_steps(proteobench_context(tmp_path))
 
-    assert [step.name for step in planned] == ["convert", "verify-peptides", "benchmark"]
+    assert [step.name for step in planned] == [
+        "convert",
+        "verify-peptides",
+        "infer-proteins",
+        "benchmark",
+    ]
     assert planned[0].outputs[0].path.name == "converted.h5mu"
     assert planned[0].outputs[-1].role == "tool_timings"
     assert planned[0].outputs[-1].path.name == "converted.timings.json"
     assert planned[1].inputs[0].path == planned[0].outputs[0].path
     assert planned[1].outputs[0].path.name == "fasta-checked.h5mu"
     assert planned[2].inputs[0].path == planned[1].outputs[0].path
-    assert planned[2].outputs[0].role == "result"
-    assert planned[2].outputs[0].path.name == "scored.h5mu"
-    assert [step.outputs[1].role for step in planned] == ["representation"] * 3
+    assert planned[2].outputs[0].path.name == "inferred.h5mu"
+    assert planned[3].inputs[0].path == planned[2].outputs[0].path
+    assert planned[3].outputs[0].role == "result"
+    assert planned[3].outputs[0].path.name == "scored.h5mu"
+    assert [step.outputs[1].role for step in planned] == ["representation"] * 4
     assert planned[1].command[1] == "verify-peptides"
-    assert planned[2].command[1] == "benchmark"
-    assert planned[2].command[3] == "dia_aif", "the packaged module, named"
+    assert planned[3].command[1] == "benchmark"
+    assert planned[3].command[3] == "dia_aif", "the packaged module, named"
 
 
 def test_one_call_proteobench_declares_every_input_of_the_single_command(tmp_path: Path) -> None:
-    """The single call names the same file inputs the three-call chain reads separately."""
+    """The single call names the same file inputs the four-call chain reads separately."""
     context = proteobench_context(tmp_path)
     planned = proteobench_run_steps(context)
 
@@ -1519,6 +1526,7 @@ def test_one_call_proteobench_declares_every_input_of_the_single_command(tmp_pat
     ]
     assert planned[0].command[planned[0].command.index("--module") + 1] == "dia_aif"
     assert planned[0].command[1:3] == ["run", "quant"]
+    assert "--infer-proteins" in planned[0].command
     assert planned[0].command[0] == str(context.tool("apb-proteobench"))
     assert planned[0].outputs[0].path.name == "scored.h5mu"
     assert planned[0].command[planned[0].command.index("--software") + 1] == "diann"
@@ -1528,6 +1536,7 @@ def test_one_call_proteobench_declares_every_input_of_the_single_command(tmp_pat
     ] == [
         timing_dir / "apb2.convert.timings.json",
         timing_dir / "apb-fasta.verify-peptides.timings.json",
+        timing_dir / "apb-fasta.infer-proteins.timings.json",
         timing_dir / "apb-proteobench.benchmark.timings.json",
     ]
     scores = Path(planned[0].command[planned[0].command.index("--scores") + 1])
@@ -1660,6 +1669,7 @@ def test_pmultiqc_workflow_times_export_and_report_as_separate_steps(tmp_path: P
     assert [artifact.path for artifact in export.outputs if artifact.role == "tool_timings"] == [
         timing_dir / "apb2.convert.timings.json",
         timing_dir / "apb-fasta.verify-peptides.timings.json",
+        timing_dir / "apb-fasta.infer-proteins.timings.json",
         timing_dir / "apb-proteobench.benchmark.timings.json",
     ]
     assert report.command[1] == "--proteobench-plugin"
@@ -1704,8 +1714,8 @@ def test_proteobench_workflows_use_the_selected_storage_format(
     staged = proteobench_steps(context)
     direct = proteobench_run_steps(context)
 
-    assert [step.outputs[0].path.suffix for step in staged] == [suffix] * 3
-    assert [step.outputs[0].format for step in staged] == [storage_format] * 3
+    assert [step.outputs[0].path.suffix for step in staged] == [suffix] * 4
+    assert [step.outputs[0].format for step in staged] == [storage_format] * 4
     assert staged[0].command[staged[0].command.index("--format") + 1] == storage_format
     assert direct[0].outputs[0].path.suffix == suffix
     assert direct[0].outputs[0].format == storage_format
@@ -2110,6 +2120,7 @@ def test_prolfquabenchmark_annotates_and_fasta_annotates_with_the_files_its_row_
         "run",
         str(annotated),
         *[str(fasta) for fasta in fastas],
+        "--infer-proteins",
         "--output",
         str(fasta_annotated),
     ]

@@ -39,6 +39,7 @@ def export_and_report_steps(
                 "quant",
                 str(vendor_source),
                 str(fasta_path),
+                "--infer-proteins",
                 *[argument for path in parameters for argument in ("--params", str(path))],
                 "--software",
                 parameter_software(dataset.software_name),
@@ -72,6 +73,10 @@ def export_and_report_steps(
                 Artifact(
                     role="tool_timings",
                     path=timings_dir / "apb-fasta.verify-peptides.timings.json",
+                ),
+                Artifact(
+                    role="tool_timings",
+                    path=timings_dir / "apb-fasta.infer-proteins.timings.json",
                 ),
                 Artifact(
                     role="tool_timings",

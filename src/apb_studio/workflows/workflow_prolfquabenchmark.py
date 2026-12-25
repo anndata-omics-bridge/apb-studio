@@ -61,6 +61,7 @@ def steps(context: WorkflowContext) -> list[StepSpec]:
                 "run",
                 str(annotated),
                 *[str(fasta) for fasta in fastas],
+                "--infer-proteins",
                 "--output",
                 str(fasta_annotated),
             ],

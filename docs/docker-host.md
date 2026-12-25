@@ -99,3 +99,11 @@ Hide `.snakemake` and `run.lock` under `/data/`; they are scheduler state. The f
 ## Stopping
 
 Stopping `stage` or `exec` on your machine ends the loop, but the container already started on the host keeps running. Stop it there with `docker stop <id>`.
+
+## Full release refresh
+
+Use the privately built ARM64 image containing all ten source labels and the aggregation executable. The regular site image continues to support the standard site refresh. The full build uses the same Dockerfile with the authorized aggregation checkout and `WITH_AGGREGATE=true`. Inspect the digest and all ten revisions before activation.
+
+Run against a fresh release root with the managed fixture store mounted as `/data/test_data_download`. Preserve the active root while verifying the candidate. Install the candidate viewers and settings with `studio-host install` in that root. In the full image run `studio-host stage --all-workflows` (through the launcher, `apbdock stage --all-workflows`). The command checks the executables and downloads all configured public fixtures. It runs one combination at a time, with one job for large inputs and figure inventories, four for aggregation and report generation and up to twenty for routine jobs. The full manifest at `/data/full-refresh.json` includes unavailable inputs and command states. After an interruption on the same image and inputs, `--all-workflows --resume` lets Snakemake reuse completed jobs.
+
+Inspect every dataset report and compare failures to the previous deployment before promotion. A successful command can still contain a failed dataset. Also compare the old index with the release matrix and rerun additional site-specific combinations before switching the published directories. Keep the previous image and directories for rollback.

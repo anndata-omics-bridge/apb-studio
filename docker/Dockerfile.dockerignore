@@ -11,6 +11,12 @@
 !apb2/LICENSE
 !apb2/src
 !apb2/scripts/build_rules_bundle.py
+!apb-aggregate/pyproject.toml
+!apb-aggregate/README.md
+!apb-aggregate/LICENSE
+!apb-aggregate/LICENSES
+!apb-aggregate/THIRD_PARTY_NOTICES.md
+!apb-aggregate/src
 !apb-export/pyproject.toml
 !apb-export/README.md
 !apb-export/LICENSE

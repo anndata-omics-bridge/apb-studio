@@ -30,6 +30,20 @@ export function renderFastaChecks (host: HTMLElement, representation: Representa
       ])
     )
   )
+  const inferred = representation.levels.flatMap(level => {
+    const fit = level.apb?.fasta?.result?.protein_inference
+    if (!fit) return []
+    const counts = ['candidate_proteins', 'inferred_groups', 'winning_proteins', 'subsumed_proteins',
+      'assigned_peptides', 'assigned', 'decoy', 'contaminant', 'unmatched', 'absent_evidence']
+    return [[level.name, ...counts.map(key => fit[key]?.toLocaleString()),
+      level.dimensions.variables ? (100 * fit.assigned / level.dimensions.variables).toFixed(1) + '%' : '–']]
+  })
+  if (inferred.length) {
+    card.append(node('h3', 'Prozor protein inference'),
+      node('p', 'One fit across samples. Protein and peptide counts describe the fit. Feature counts and coverage are per level.', 'structure-intro'),
+      dataTable(['Level', 'Candidates', 'Groups', 'Winners', 'Subsumed', 'Assigned peptides',
+        'Assigned features', 'Decoys', 'Contaminants', 'Unmatched', 'No evidence', 'Coverage'], inferred))
+  }
   host.append(card)
 }
 

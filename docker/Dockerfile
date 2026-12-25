@@ -30,6 +30,15 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-edi
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv tool install /src/apb-export \
     && uv tool install /src/apb-pmultiqc
+ARG WITH_AGGREGATE=false
+RUN --mount=type=cache,target=/root/.cache/uv \
+    if [ "$WITH_AGGREGATE" = true ]; then uv tool install /src/apb-aggregate && apb-aggregate --help; fi
+RUN set -eu; for command in apb2 apb-fasta apb-catalog apb-proteobench \
+        apb-export apb-pmultiqc protein-fasta multiqc fixture corpus studio-host; do \
+        command -v "$command"; done \
+    && apb-fasta infer-proteins --help \
+    && COLUMNS=160 apb-proteobench run quant --help | grep -- '--infer-proteins' \
+    && python -c "from prozor.api import greedy_parsimony; g = greedy_parsimony([('P','A')]).groups[0]; assert g.winning_proteins == ['A'] and not g.subsumed_proteins"
 # The catalog and rules viewers' bundles, where `make bundle` and `make rules-bundle` write them
 # in the workspace; `studio-host install` publishes both into the host folder.
 RUN cd /src/apb-catalog && python -m scripts.build_bundle \

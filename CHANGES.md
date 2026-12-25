@@ -1,5 +1,7 @@
 # Changes
 
+- Quantitative ProteoBench and peptide-bearing prolfquabenchmark outputs now include Prozor assignments and inference counts. Run the full release matrix with `apbdock stage --all-workflows` in the aggregation-enabled image.
+
 - 2026-12-17: The Studio image builds the catalog and rules viewers' bundles from its apb-catalog and apb2 sources, and `studio-host install` publishes both into `catalog/` and `rules/` of the host folder, so `studio-host deploy` and `apbdock update` replace them with the other viewers. `studio-host publish`, which built both on the workstation and copied them to the host, is gone
 - 2026-12-14: The `prolfquabenchmark` workflow no longer calls apb-export: each dataset is converted with apb2, joined to its sample annotation with `apb2 annotate` (`annotated.<format>`), then annotated with `apb-fasta run` (`fasta-annotated.<format>`, the final result). `prolfqua.parquet` is gone; `workflow_prolfquabenchmark.csv` keeps only `dataset,fasta,annotation`
 - 2026-12-14: The `prolfquabenchmark` workflow keeps the FASTA-annotated APB2 result beside prolfquapp's export: each dataset is converted with apb2, annotated with `apb-fasta run` against the table's FASTA files (`fasta-annotated.parquet` with `--format parquet`), then exported by apb-export as before (`prolfqua.parquet`). A protein-only input needs apb-fasta from 2026-12-14

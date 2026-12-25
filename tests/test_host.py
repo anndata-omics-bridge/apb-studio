@@ -237,3 +237,60 @@ def test_stage_runs_every_site_run_even_when_one_fails(monkeypatch: pytest.Monke
         cli.stage()
 
     assert sum(call[:2] == ["corpus", "run"] for call in calls) == len(cli.SITE_RUNS)
+
+
+def test_full_refresh_covers_every_workflow_and_preserves_site_runs() -> None:
+    from apb_studio.corpus.discovery import available_workflows
+
+    assert {run[1] for run in cli.FULL_RUNS} == set(available_workflows())
+    assert len(set(cli.FULL_RUNS)) == len(cli.FULL_RUNS) == 37
+    assert set(cli.SITE_RUNS) <= set(cli.FULL_RUNS)
+    assert ("proteobench", "proteobench_run") in cli.FULL_RUNS
+    assert cli.FULL_RUNS[-1] == ("all", "convert")
+
+
+def test_full_refresh_preflight_and_forwarding(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(SystemExit, match="requires"):
+        cli.stage(resume=True)
+    calls: list[list[str]] = []
+    monkeypatch.delenv("APB_STUDIO_IN_IMAGE", raising=False)
+    monkeypatch.setattr(cli, "exec_", calls.append)
+    cli.stage(all_workflows=True, resume=True)
+    assert calls == [["studio-host", "stage", "--all-workflows", "--resume"]]
+    monkeypatch.setenv("APB_STUDIO_IN_IMAGE", "1")
+    monkeypatch.setattr(cli.shutil, "which", lambda tool: None)
+    with pytest.raises(SystemExit, match="apb-aggregate"):
+        cli.stage(all_workflows=True)
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_full_refresh_records_progress_and_continues(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail: bool
+) -> None:
+    monkeypatch.setenv("APB_STUDIO_IN_IMAGE", "1")
+    monkeypatch.setattr(cli, "CONTAINER_ROOT", tmp_path)
+    monkeypatch.setattr(cli.shutil, "which", lambda tool: tool)
+    fixtures = tmp_path / "test_data_download"
+    fixtures.mkdir()
+    (fixtures / "downloads.csv").write_text(
+        "dataset,status\na,ok\n" + ("b,missing\n" if fail else "")
+    )
+    calls: list[list[str]] = []
+
+    def record(command: list[str]) -> None:
+        calls.append(command)
+        if fail and len(calls) == 2:
+            raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(cli, "_run", record)
+    if fail:
+        with pytest.raises(SystemExit, match="1 commands failed, 1 fixtures"):
+            cli.stage(all_workflows=True)
+    else:
+        cli.stage(all_workflows=True, resume=True)
+    assert calls[0] == ["fixture", "download", "all"]
+    assert len(calls) == 38
+    assert calls[-1][-4:] == ["--cores", "1", "--strict", "--force" if fail else "--no-force"]
+    report = json.loads((tmp_path / "full-refresh.json").read_text())
+    assert report["runs"][0]["status"] == ("failed" if fail else "succeeded")
+    assert report["runs"][-1]["status"] == "succeeded"

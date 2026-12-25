@@ -28,6 +28,9 @@ from cyclopts import App, Parameter
 from loguru import logger
 
 from apb_studio.corpus.cli import VIEWER_WEB_ROOT
+from apb_studio.corpus.discovery import workflow_tools
+from apb_studio.corpus.tables import read_rows
+from apb_studio.fixture_store import DOWNLOADED, DOWNLOADS_NAME
 from apb_studio.fixture_viewer.server import WEB_ROOT as FIXTURE_VIEWER_WEB_ROOT
 from apb_studio.host.apbdock import CURRENT, REGISTRY_IMAGE, REPOSITORY
 from apb_studio.proteobench_config import PACKAGED as PROTEOBENCH_CONFIG
@@ -68,6 +71,36 @@ SITE_RUNS: tuple[tuple[str, ...], ...] = (
     ("proteobench", "proteobench_pmultiqc"),
 )
 """Every run the public site shows, as ``corpus run`` arguments, each with ``--strict``."""
+FULL_RUNS: tuple[tuple[str, ...], ...] = tuple(
+    dict.fromkeys((
+        ("routine", "convert"),
+        ("routine_pb", "proteobench_run"),
+        ("routine", "aggregate_medpolish"),
+        ("routine", "aggregate"),
+        ("routine", "export_prolfqua"),
+        ("prolfquabenchmark", "prolfquabenchmark", "--format", "parquet"),
+        ("proteobench", "proteobench_run"),
+        ("proteobench", "proteobench"),
+        ("proteobench", "proteobench_run_vendor"),
+        ("proteobench", "proteobench_pmultiqc"),
+        ("proteobench_plasma", "proteobench_plasma"),
+        ("proteobench_plasma", "proteobench_plasma_run"),
+        ("proteobench_entrapment", "proteobench_entrapment"),
+        ("custom_entrapment", "proteobench_entrapment"),
+        ("proteobench", "convert_peptidoform_ion"),
+        ("problems", "proteobench_run"),
+        ("problems", "aggregate_medpolish"),
+        ("problems", "aggregate"),
+        ("problems", "export_msmu"),
+        ("problems", "export_prolfqua"),
+        ("problems", "export_proteopy"),
+        ("problems", "export_alphapepttools"),
+        ("directlfq", "convert_no_param"),
+        *SITE_RUNS,
+        ("all", "convert"),
+    ))
+)
+"""All compatible release checks, once per stable output path."""
 STAGE_CORES = "20"
 """Parallel Snakemake jobs per site run; all site runs run at once, and the host has the
 cores and memory for it."""
@@ -178,16 +211,95 @@ def exec_(
     _run(arguments if _in_image() else _ssh(_docker_run(CURRENT, arguments)))
 
 
+def _full_command(run: tuple[str, ...], resume: bool) -> list[str]:
+    corpus, workflow, *_ = run
+    if corpus in {"large_inputs", "proteobench_f3", "all"}:
+        cores = "1"
+    elif (
+        workflow.startswith("aggregate")
+        or "pmultiqc" in workflow
+        or workflow == "proteobench_plasma"
+    ):
+        cores = "4"
+    else:
+        cores = STAGE_CORES
+    return [
+        "corpus",
+        "run",
+        *run,
+        "--cores",
+        cores,
+        "--strict",
+        "--no-force" if resume else "--force",
+    ]
+
+
+def _full_refresh(resume: bool) -> None:
+    """Bound aggregate concurrency by running one combination at a time."""
+    required = {tool for run in FULL_RUNS for tool in workflow_tools(run[1])}
+    missing = sorted(tool for tool in required if shutil.which(tool) is None)
+    if missing:
+        raise SystemExit(f"Full refresh needs these tools in the image: {missing}")
+    _run(["fixture", "download", "all"])
+    fixtures = read_rows(CONTAINER_ROOT / "test_data_download" / DOWNLOADS_NAME)
+    unavailable = [row["dataset"] for row in fixtures if row["status"] != DOWNLOADED]
+    commands = [_full_command(run, resume) for run in FULL_RUNS]
+    states = ["pending"] * len(commands)
+    manifest = CONTAINER_ROOT / "full-refresh.json"
+
+    def publish() -> None:
+        temp = manifest.with_suffix(".tmp")
+        temp.write_text(
+            json.dumps(
+                {
+                    "unavailable": unavailable,
+                    "runs": [
+                        {"command": cmd, "status": status}
+                        for cmd, status in zip(commands, states, strict=True)
+                    ],
+                },
+                indent=2,
+            )
+        )
+        temp.replace(manifest)
+
+    for i, command in enumerate(commands):
+        states[i] = "running"
+        publish()
+        try:
+            _run(command)
+        except subprocess.CalledProcessError:
+            states[i] = "failed"
+        else:
+            states[i] = "succeeded"
+        publish()
+    if "failed" in states or unavailable:
+        raise SystemExit(
+            f"{states.count('failed')} commands failed, {len(unavailable)} fixtures unavailable. "
+            f"See {manifest}"
+        )
+
+
 @app.command
-def stage() -> None:
+def stage(*, all_workflows: bool = False, resume: bool = False) -> None:
     """Download the site's corpora and start all site runs together in one Studio container.
 
     The runs are independent, each its own Snakemake process and run folder, so a slow run
     holds up no other. A failed dataset is a report; a failed command fails the stage once
     every run has ended.
     """
+    if resume and not all_workflows:
+        raise SystemExit("--resume requires --all-workflows")
     if not _in_image():
-        exec_(["studio-host", "stage"])
+        exec_([
+            "studio-host",
+            "stage",
+            *(["--all-workflows"] if all_workflows else []),
+            *(["--resume"] if resume else []),
+        ])
+        return
+    if all_workflows:
+        _full_refresh(resume)
         return
 
     for corpus in dict.fromkeys(run[0] for run in SITE_RUNS):

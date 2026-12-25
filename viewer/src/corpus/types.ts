@@ -279,7 +279,7 @@ export interface ApbMetadata extends Record<string, unknown> {
   parse?: { provenance?: { search_parameters?: SearchParametersRecord; input_files?: InputFileRecord[] } }
   fasta?: {
     provenance?: { peptide_verification?: FastaVerificationProvenance }
-    result?: { peptide_verification?: PeptideVerification }
+    result?: { peptide_verification?: PeptideVerification; protein_inference?: Record<string, number> }
   }
 }
 export interface Level {
