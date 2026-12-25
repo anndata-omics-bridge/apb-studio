@@ -1,5 +1,6 @@
 # Changes
 
+- The full refresh lists dataset failures and report paths separately from command failures in `full-refresh.json`.
 - Quantitative ProteoBench and peptide-bearing prolfquabenchmark outputs now include Prozor assignments and inference counts. Run the full release matrix with `apbdock stage --all-workflows` in the aggregation-enabled image.
 
 - 2026-12-17: The Studio image builds the catalog and rules viewers' bundles from its apb-catalog and apb2 sources, and `studio-host install` publishes both into `catalog/` and `rules/` of the host folder, so `studio-host deploy` and `apbdock update` replace them with the other viewers. `studio-host publish`, which built both on the workstation and copied them to the host, is gone

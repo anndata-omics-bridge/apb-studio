@@ -281,6 +281,15 @@ def test_full_refresh_records_progress_and_continues(
         calls.append(command)
         if fail and len(calls) == 2:
             raise subprocess.CalledProcessError(1, command)
+        if command[0] == "corpus":
+            fmt = command[command.index("--format") + 1] if "--format" in command else "hdf5"
+            root = tmp_path / "apb_outputs" / "corpus" / command[2] / command[3] / fmt
+            root.mkdir(parents=True)
+            index = {"reports": [{"path": "one.json"}, {"path": "two.json"}]}
+            (root / "corpus_index.json").write_text(json.dumps(index))
+            for name, state in (("one", "succeeded"), ("two", "failed")):
+                data = {"status": state, "dataset": {"dataset": name}}
+                (root / f"{name}.json").write_text(json.dumps(data))
 
     monkeypatch.setattr(cli, "_run", record)
     if fail:
@@ -294,3 +303,9 @@ def test_full_refresh_records_progress_and_continues(
     report = json.loads((tmp_path / "full-refresh.json").read_text())
     assert report["runs"][0]["status"] == ("failed" if fail else "succeeded")
     assert report["runs"][-1]["status"] == "succeeded"
+    assert report["runs"][-1]["datasets"] == {
+        "succeeded": 1,
+        "exceptions": [{"dataset": "two", "status": "failed", "path": "two.json"}],
+    }
+    if fail:
+        assert "datasets" not in report["runs"][0]

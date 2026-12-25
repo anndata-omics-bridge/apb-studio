@@ -234,6 +234,24 @@ def _full_command(run: tuple[str, ...], resume: bool) -> list[str]:
     ]
 
 
+def _dataset_results(run: tuple[str, ...]) -> dict[str, object]:
+    """Summarize only the final reports published for this run, excluding old attempts."""
+    corpus, workflow, *_ = run
+    fmt = run[run.index("--format") + 1] if "--format" in run else "hdf5"
+    root = CONTAINER_ROOT / "apb_outputs" / "corpus" / corpus / workflow / fmt
+    index = json.loads((root / "corpus_index.json").read_text())
+    exceptions: list[dict[str, str]] = []
+    for link in index["reports"]:
+        report = json.loads((root / link["path"]).read_text())
+        if report["status"] != "succeeded":
+            exceptions.append({
+                "dataset": report["dataset"]["dataset"],
+                "status": report["status"],
+                "path": link["path"],
+            })
+    return {"succeeded": len(index["reports"]) - len(exceptions), "exceptions": exceptions}
+
+
 def _full_refresh(resume: bool) -> None:
     """Bound aggregate concurrency by running one combination at a time."""
     required = {tool for run in FULL_RUNS for tool in workflow_tools(run[1])}
@@ -244,7 +262,7 @@ def _full_refresh(resume: bool) -> None:
     fixtures = read_rows(CONTAINER_ROOT / "test_data_download" / DOWNLOADS_NAME)
     unavailable = [row["dataset"] for row in fixtures if row["status"] != DOWNLOADED]
     commands = [_full_command(run, resume) for run in FULL_RUNS]
-    states = ["pending"] * len(commands)
+    runs: list[dict[str, object]] = [{"command": cmd, "status": "pending"} for cmd in commands]
     manifest = CONTAINER_ROOT / "full-refresh.json"
 
     def publish() -> None:
@@ -253,10 +271,7 @@ def _full_refresh(resume: bool) -> None:
             json.dumps(
                 {
                     "unavailable": unavailable,
-                    "runs": [
-                        {"command": cmd, "status": status}
-                        for cmd, status in zip(commands, states, strict=True)
-                    ],
+                    "runs": runs,
                 },
                 indent=2,
             )
@@ -264,19 +279,20 @@ def _full_refresh(resume: bool) -> None:
         temp.replace(manifest)
 
     for i, command in enumerate(commands):
-        states[i] = "running"
+        runs[i]["status"] = "running"
         publish()
         try:
             _run(command)
         except subprocess.CalledProcessError:
-            states[i] = "failed"
+            runs[i]["status"] = "failed"
         else:
-            states[i] = "succeeded"
+            runs[i]["datasets"] = _dataset_results(FULL_RUNS[i])
+            runs[i]["status"] = "succeeded"
         publish()
-    if "failed" in states or unavailable:
+    failed = sum(record["status"] == "failed" for record in runs)
+    if failed or unavailable:
         raise SystemExit(
-            f"{states.count('failed')} commands failed, {len(unavailable)} fixtures unavailable. "
-            f"See {manifest}"
+            f"{failed} commands failed, {len(unavailable)} fixtures unavailable. See {manifest}"
         )
 
 
