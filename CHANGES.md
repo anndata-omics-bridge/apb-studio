@@ -1,5 +1,7 @@
 # Changes
 
+- The Q Exactive MaxQuant benchmark now reads the plain FASTA supplied in the Zenodo archive. The previous path requested a nonexistent gzipped file and stopped the workflow before protein inference.
+
 - Fixture downloads now fetch just the three FASTA archives used by the configured modules. The retired extra archive returned HTTP 404 and stopped every workflow before conversion.
 
 - The full refresh lists dataset failures and report paths separately from command failures in `full-refresh.json`.

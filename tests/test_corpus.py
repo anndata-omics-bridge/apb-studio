@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
+from apb_studio import zenodo_fixtures
 from apb_studio.corpus import cli, discovery, runner, runs
 from apb_studio.corpus.clean import clear_results, delete_run
 from apb_studio.corpus.config import corpus_files
@@ -2158,6 +2159,17 @@ def test_prolfquabenchmark_table_covers_the_prolfquabenchmark_corpus() -> None:
         workflow = join_workflow(row.model_dump(), table, on=("dataset",))
         assert tuple(workflow) == PROLFQUABENCHMARK_COLUMNS
         assert all(workflow.values())
+
+
+def test_qexactive_benchmark_uses_the_fasta_from_the_zenodo_archive() -> None:
+    record = zenodo_fixtures.packaged_config().record("apb_examples")
+    dataset = next(d for d in record.datasets if d.name == "maxquant_dda_qexactive")
+    key = zenodo_fixtures.zenodo_key(record, dataset)
+    table = REPOSITORY / "workflow_tables" / "workflow_prolfquabenchmark.csv"
+    workflow = join_workflow({"dataset": key}, table, on=("dataset",))
+    (fasta,) = (name for name in dataset.files if name.endswith(".fasta"))
+
+    assert workflow["fasta"] == f"{key}/{fasta}"
 
 
 def test_proteopy_export_writes_one_folder_of_the_levels_present(tmp_path: Path) -> None:
