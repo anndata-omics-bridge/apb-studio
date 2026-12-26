@@ -40,7 +40,12 @@ def test_the_packaged_configuration_covers_every_module() -> None:
     entrapment = config.module("entrapment_dia_astral")
     assert entrapment.repo_name == "Results_entrapment_ion_DIA_Astral"
     assert entrapment.fasta.endswith("_entrapment_pep.fasta")
-    assert len(config.fasta_urls) == 4
+    # The HY archive provides the single-cell noecoli FASTA.
+    assert {Path(url).name for url in config.fasta_urls} == {
+        "ProteoBenchFASTA_MixedSpecies_HYE.zip",
+        "ProteoBenchFASTA_MixedSpecies_HY.zip",
+        "ProteoBenchFASTA_Entrapment_Human_with_contaminants_entrapment_pep.zip",
+    }
 
 
 def test_a_module_the_configuration_does_not_declare_is_an_error() -> None:

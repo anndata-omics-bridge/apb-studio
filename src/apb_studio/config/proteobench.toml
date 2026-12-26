@@ -14,7 +14,6 @@ fasta_urls = [
   "https://proteobench.cubimed.rub.de/fasta/ProteoBenchFASTA_MixedSpecies_HYE.zip",
   "https://proteobench.cubimed.rub.de/fasta/ProteoBenchFASTA_MixedSpecies_HY.zip",
   "https://proteobench.cubimed.rub.de/fasta/ProteoBenchFASTA_Entrapment_Human_with_contaminants_entrapment_pep.zip",
-  "https://proteobench.cubimed.rub.de/fasta/uniprotkb_proteome_UP000005640_2026_01_plus_contaminants-entrap.zip",
 ]
 
 # Each module's SDRF, as apb-proteobench packages it: `<sdrf_base_url><name>.sdrf.tsv`,

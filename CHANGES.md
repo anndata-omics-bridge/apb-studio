@@ -1,5 +1,7 @@
 # Changes
 
+- Fixture downloads now fetch just the three FASTA archives used by the configured modules. The retired extra archive returned HTTP 404 and stopped every workflow before conversion.
+
 - The full refresh lists dataset failures and report paths separately from command failures in `full-refresh.json`.
 - Quantitative ProteoBench and peptide-bearing prolfquabenchmark outputs now include Prozor assignments and inference counts. Run the full release matrix with `apbdock stage --all-workflows` in the aggregation-enabled image.
 
